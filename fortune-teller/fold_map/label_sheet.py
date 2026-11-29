@@ -44,7 +44,9 @@ def creases():
     return q
 
 
-def page(pdf, back):
+def page(pdf, back, extra=None, title="Fortune teller: fold-map label sheet"):
+    """extra(ax, to_page), if given, draws on top of the front: to_page(x, y) maps sheet cells (x right, y down,
+    0..8) to page mm."""
     fig = plt.figure(figsize=(PAGE[0] * MM, PAGE[1] * MM))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, PAGE[0]); ax.set_ylim(0, PAGE[1]); ax.set_aspect("equal"); ax.axis("off")
@@ -73,12 +75,14 @@ def page(pdf, back):
         ax.plot([X0, X0 + SIDE], [Y0 + i * CELL] * 2, color="#888", lw=0.4)
     for (x1, y1, x2, y2) in creases():                       # the creases to fold along
         ax.plot([X0 + x1 * SIDE, X0 + x2 * SIDE], [Y0 + y1 * SIDE, Y0 + y2 * SIDE], color=CREASE, lw=0.9, alpha=0.8)
+    if extra and not back:
+        extra(ax, lambda x, y: (X0 + x * CELL, Y0 + SIDE - y * CELL))
     ax.add_patch(Rectangle((X0, Y0), SIDE, SIDE, fill=False, ec="black", lw=0.8))
     if back:
         ax.text(PAGE[0] / 2, 20, "Back of the sheet (mirrored). Labels with ' are the back of the paper.",
                 ha="center", fontsize=8, color="#555")
     else:
-        ax.text(X0, Y0 + SIDE + 14, "Fortune teller: fold-map label sheet", fontsize=12, weight="bold")
+        ax.text(X0, Y0 + SIDE + 14, title, fontsize=12, weight="bold")
         ax.text(X0, Y0 + SIDE + 8, "Cut along the black square. Start with this side up. Rows A-H top to bottom, "
                 "columns 1-8 left to right. Purple lines are the creases.", fontsize=6.5, color="#333")
         steps = ("Fold: 1. Crease both diagonals and both midlines.  2. Fold the four corners to the center.  "

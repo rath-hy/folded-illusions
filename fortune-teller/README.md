@@ -16,3 +16,7 @@ The proposal lists a fortune teller drawn entirely from one image's pixels. Flat
 ## Status
 
 - **Nov 29:** label sheet made. Next: fold it, photograph it closed and open both ways, and read off which cells show in each view.
+- **Nov 29, regions:** Rath folded the sheet and drew the picture regions on it, with an arrow for "up" in each. All sixteen are on the front and together they tile the sheet. [`fold_map/regions.py`](fold_map/regions.py) records them, and draws [`fold_map/candle_test_a4.pdf`](fold_map/candle_test_a4.pdf): the label sheet with a candle in each region, pointing its way up, and the regions outlined in teal.
+  - **Outside squares**, the four 2 × 2 corners: up points toward the center.
+  - **Inside squares**, the diamond from edge midpoint to edge midpoint, split by the diagonals into four: up points away from the center.
+  - **Triangles**, the eight right triangles left between them, two cells each: up runs along the edge of the sheet, toward the nearer midline.
