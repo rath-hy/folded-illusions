@@ -27,3 +27,17 @@ Manjushri seated on a lotus, Rubin Museum of Himalayan Art, object F1997.40.6 (h
 - **Nov 27, second run:** the old man (seed 1), the dead man (seed 2) and the ascetic (seed 2) worked. The sick man didn't in any seed: "lying on a mat" gave a young, smooth, calm figure reclining as if asleep, and words for pain and sweat don't show in this flat style. The new sick man prompt names things a painter can show, after the Thai mural: a feverish man tossing on a bed, wrapped in a blanket and shivering, two relatives kneeling beside him wiping his brow. His negative rules out beautiful, elegant, young, sleeping peacefully and reclining nude. `PICK` holds the three picks.
 - **Nov 27, bigger:** the default size is now 1440 × 1440, about the most SD3.5 Medium handles. At 512 the model was well below its home size of 1024, weak on faces, hands and small details, and the Manjushri crop (1578 across) lost most of its silk and pigment texture when shrunk. On GPUs under 30 GB the image encoder works in tiles. Seeds give different pictures at each size, so the 512 picks (old man 1, dead man 2, ascetic 2) don't carry over and `PICK` is reset.
 - **Nov 27, third run (1440):** the old man, the dead man and the ascetic all worked in every seed. The sick man still didn't: the relatives took over the picture, and the sick man ended up standing or sitting up. The new prompt goes back to one person, after Rath's idea: a gaunt man lying alone on a straw mat, his face covered in swollen red boils and sores, coughing up blood. His negative now rules out sitting up, standing and other people. A new setting, `ONLY`, paints only the sights named (now just the sick man, four seeds); the others are read back from the earlier run's `four_sights.zip` if it's uploaded, so the pick cell can still put all four together.
+- **Nov 29, picks:** old man seed 1, sick man seed 3 (the new prompt), dead man seed 2, ascetic seed 2, all at 1440, in `picked_four_sights/` (kept locally). They'll go on the four outside squares of the [fortune teller](../fortune-teller/).
+
+## The four noble truths
+
+**Started:** 2026-11-29
+
+For the fortune teller's four inside squares, revealed when it opens, after the four sights on the outside: the Buddha's first teaching, painted from the same Manjushri pixels by [`four_truths.ipynb`](four_truths.ipynb). Each truth is one concrete picture, since this method paints things well and ideas badly:
+
+1. **Suffering**: a hut on fire.
+2. **Its cause**: a rooster, the Tibetan symbol of greed.
+3. **Its end**: a candle just blown out, with a thread of smoke (*nirvana* means blowing out).
+4. **The path**: the eight-spoked Dharma wheel.
+
+1024 × 1024, two seeds each. Same settings as the four sights otherwise, with `ONLY` for reworking one truth and the style prompt without "green leaves".
