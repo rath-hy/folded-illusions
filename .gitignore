@@ -9,3 +9,6 @@ venv/
 
 # Local working folder of cubism/bayon.ipynb (photo, guide, paintings). Lives on Drive in Colab.
 bayon-work/
+
+# Notebook output folder of any-angle (PDFs, layouts).
+any-angle/out/
