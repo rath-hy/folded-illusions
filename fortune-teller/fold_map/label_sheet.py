@@ -13,7 +13,13 @@ Page 1 is the front, the side facing up when you start. Page 2 is the back, mirr
 (flip on long edge). Unlike the cube, the fortune teller shows both sides of the paper (the flaps you pick from and
 the triangles under them), so print both. Back labels start with a ' (e.g. 'C4) and are in gray tints.
 
-usage: python label_sheet.py OUT.pdf
+Printers don't line the two sides up exactly when printing double-sided (Rath's was a few mm off). Measure it once
+with the alignment test (--align): print it double-sided the same way, hold it up to a light with the back facing
+you, and at each of the four crosses read where the front's lines fall on the back's rulers (x: right is +, y: up is
++, in mm). If the four agree, pass that reading as BACK_DX BACK_DY and the back is moved to meet the front.
+
+usage: python label_sheet.py OUT.pdf [BACK_DX BACK_DY]
+       python label_sheet.py --align OUT.pdf
 """
 import sys
 import matplotlib
@@ -44,12 +50,50 @@ def creases():
     return q
 
 
-def page(pdf, back, extra=None, title="Fortune teller: fold-map label sheet"):
-    """extra(ax, to_page), if given, draws on top of the front: to_page(x, y) maps sheet cells (x right, y down,
-    0..8) to page mm."""
+def new_page(shift=(0, 0)):
+    """A page in mm (y up). shift moves everything drawn on it right and up by that many mm."""
     fig = plt.figure(figsize=(PAGE[0] * MM, PAGE[1] * MM))
     ax = fig.add_axes([0, 0, 1, 1])
-    ax.set_xlim(0, PAGE[0]); ax.set_ylim(0, PAGE[1]); ax.set_aspect("equal"); ax.axis("off")
+    ax.set_xlim(-shift[0], PAGE[0] - shift[0]); ax.set_ylim(-shift[1], PAGE[1] - shift[1])
+    ax.set_aspect("equal"); ax.axis("off")
+    return fig, ax
+
+
+# The alignment test's crosses: the square's corners, 8 mm in, as (x, y) on the front page.
+CROSSES = [(X0 + 8, Y0 + 8), (X0 + SIDE - 8, Y0 + 8), (X0 + 8, Y0 + SIDE - 8), (X0 + SIDE - 8, Y0 + SIDE - 8)]
+
+
+def align_test(pdf, reach=6):
+    fig, ax = new_page()                      # front: thin crosses
+    for x, y in CROSSES:
+        ax.plot([x - 20, x + 20], [y, y], color="black", lw=0.25)     # long enough to cross the back's rulers
+        ax.plot([x, x], [y - 20, y + 20], color="black", lw=0.25)
+    ax.text(X0, Y0 + SIDE + 10, "Duplex alignment test (front)", fontsize=12, weight="bold")
+    ax.text(X0, Y0 + SIDE + 4, "Print double-sided, flip on long edge, at 100%, exactly as you print the label sheet.",
+            fontsize=7)
+    pdf.savefig(fig); plt.close(fig)
+    fig, ax = new_page()                      # back: rulers where the crosses should land (mirrored left-right)
+    for x, y in CROSSES:
+        x = PAGE[0] - x
+        for i in range(-reach * 2, reach * 2 + 1):        # half-mm ticks
+            v = i / 2; L = 3 if i % 10 == 0 else 2 if i % 2 == 0 else 1
+            ax.plot([x + v, x + v], [y - 14, y - 14 + L], color="#c0392b", lw=0.25)   # x ruler, below the cross
+            ax.plot([x - 14, x - 14 + L], [y + v, y + v], color="#2060b0", lw=0.25)   # y ruler, left of the cross
+            if i % 2 == 0 and v % 2 == 0:
+                ax.text(x + v, y - 15, f"{v:+.0f}" if v else "0", fontsize=4.5, ha="center", va="top", color="#c0392b")
+                ax.text(x - 15, y + v, f"{v:+.0f}" if v else "0", fontsize=4.5, ha="right", va="center", color="#2060b0")
+        ax.plot([x - reach, x + reach], [y - 14, y - 14], color="#c0392b", lw=0.25)
+        ax.plot([x - 14, x - 14], [y - reach, y + reach], color="#2060b0", lw=0.25)
+    ax.text(PAGE[0] / 2, Y0 + SIDE + 10, "Back: hold to a light, this side facing you. Each front cross's vertical line crosses a red "
+            "ruler at x, its horizontal line a blue ruler at y (mm).", ha="center", fontsize=6.5)
+    ax.text(PAGE[0] / 2, Y0 + SIDE + 5, "If all four agree: python label_sheet.py OUT.pdf x y", ha="center", fontsize=6.5)
+    pdf.savefig(fig); plt.close(fig)
+
+
+def page(pdf, back, extra=None, title="Fortune teller: fold-map label sheet", shift=(0, 0)):
+    """extra(ax, to_page), if given, draws on top of the front: to_page(x, y) maps sheet cells (x right, y down,
+    0..8) to page mm. shift moves the page's drawing (for the back: the measured duplex offset)."""
+    fig, ax = new_page(shift)
     tint = BACK if back else FRONT
     for r in range(N):
         for c in range(N):
@@ -98,6 +142,11 @@ def page(pdf, back, extra=None, title="Fortune teller: fold-map label sheet"):
 
 
 if __name__ == "__main__":
-    with PdfPages(sys.argv[1]) as pdf:
-        page(pdf, back=False)
-        page(pdf, back=True)
+    if sys.argv[1] == "--align":
+        with PdfPages(sys.argv[2]) as pdf:
+            align_test(pdf)
+    else:
+        shift = tuple(float(v) for v in sys.argv[2:4]) or (0, 0)
+        with PdfPages(sys.argv[1]) as pdf:
+            page(pdf, back=False)
+            page(pdf, back=True, shift=shift)
