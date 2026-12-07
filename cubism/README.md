@@ -82,3 +82,20 @@ The joiner code isn't committed yet.
 The oil faces are the third run of the pointillist oil section, at `OIL_STRENGTH` 0.42. The first run, at 0.5 with Seurat and Signac named in the prompt, invented long-haired women in profile and lost Obama; the second, at 0.32 with no artist names and figures in the negative prompt, kept Obama but muted the dots. 0.42 keeps him with a little more paint.
 
 [`fold_map/`](fold_map/) has a label sheet for finding the real visibility map: an 8 × 8 grid on A4 with every cell and triangle labeled, to fold once and photograph.
+
+**Dec 7, the label sheet for placing Obama.** Every crease of the cube tessellation lies on the 8 × 8 grid or a cell diagonal, so each visible face is a set of whole grid triangles. Reading the labels on a folded copy gives an exact table of which triangles make up each face and how each turned, with no photo registration needed. Head-on, every face is seen 55° off straight, so [`fold_map/label_sheet.py`](fold_map/label_sheet.py) now prints one big bold label per triangle (13 pt), upright on the sheet and underlined so a turned label can't be misread. The small center labels are gone.
+
+**Dec 7, the print.** I folded the label sheet and photographed it straight along each cube axis ([`fold_map/label_photos/`](fold_map/label_photos/), with the faces I used outlined in cyan). All 25 faces are front-side paper:
+- The left (x) faces are whole cells, upright as on the sheet.
+- The right (y) faces are whole cells, turned a quarter turn.
+- The tops (z) are two half-cells joined along a diagonal: the top-left half of one cell and the bottom-right half of the cell diagonally below and right of it, with the paper between pleated away. A1 and H8, at the sheet's corners, are whole cells.
+
+Going one column right moves every kind of face three rows down, wrapping around the sheet, and all 25 readings follow that pattern.
+
+[`fold_map/obama_print.py`](fold_map/obama_print.py) holds that table and places the oil faces on the sheet ([`fold_map/obama_print_a4.pdf`](fold_map/obama_print_a4.pdf), 190 mm at 600 dpi). Hidden paper takes the nearest visible face's picture, carried on past its edge, so a fold that lands a little off shows more picture instead of white.
+
+Two checks, both in simulation:
+- **Shared edges:** everywhere two visible faces touch on the flat sheet (152 sample points), they map to the same point of the 3D model, so every face's orientation agrees with its neighbors.
+- **Round trip:** reading the faces back off the sheet and rendering the model head-on reproduces the original render ([`fold_map/obama_print_check.png`](fold_map/obama_print_check.png), original left).
+
+The print hasn't been folded yet.

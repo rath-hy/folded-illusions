@@ -2,8 +2,8 @@
 
 Every fold lies on the precrease grid, so every visible face should be made of whole grid cells or triangles of
 them. Each cell gets an ID (row A-H from the top, column 1-8 from the left). The two diagonals split it into four
-triangles, tinted by side (top red, right yellow, bottom blue, left green), each carrying the cell ID upright on the
-sheet. Fold the sheet, photograph it, and the IDs, tints and text direction on each face give where its paper came
+triangles, tinted by side (top red, right yellow, bottom blue, left green), each carrying the cell ID in bold,
+upright on the sheet and underlined (so a turned label can't be misread, e.g. upside down). Fold the sheet, photograph it, and the IDs, tints and text direction on each face give where its paper came
 from and how it turned.
 
 Page 1 is the front. Page 2 is the back, mirrored, for printing double-sided (flip on long edge), to catch faces
@@ -27,6 +27,8 @@ CELL = SIDE / N
 ROWS = "ABCDEFGH"
 FRONT = {"top": "#f6c3bd", "right": "#f7e7a6", "bottom": "#bcd3f2", "left": "#c4e6c0"}
 BACK = {"top": "#e4e4e4", "right": "#cfcfcf", "bottom": "#b9b9b9", "left": "#f2f2f2"}
+LABEL_PT = 13                 # big enough to read on a face seen 55 degrees off straight, as head-on
+INSET = {"top": 3.6, "bottom": 3.6, "left": 4.6, "right": 4.6}   # label center's distance from the cell edge, mm
 
 
 def page(pdf, back):
@@ -47,10 +49,16 @@ def page(pdf, back):
                 # On the back, left and right swap too, so a face's tint still names its side of the front cell.
                 s = {"left": "right", "right": "left"}.get(side, side) if back else side
                 ax.add_patch(Polygon([corners[a], corners[b], (cx, cy)], closed=True, fc=tint[s], ec="none"))
-                px, py = (cx + (corners[a][0] + corners[b][0]) / 2 * 2) / 3, (cy + (corners[a][1] + corners[b][1]) / 2 * 2) / 3
-                ax.text(px, py, name, ha="center", va="center", fontsize=6.5, color="#333", family="DejaVu Sans")
-            ax.text(cx, cy, name, ha="center", va="center", fontsize=11, weight="bold", color="black",
-                    family="DejaVu Sans", bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
+                # One big label per triangle, upright on the flat sheet and underlined, so it reads on a face seen at a
+                # slant and its direction shows how the face turned. It sits nearer the triangle's base (the cell's
+                # edge), where the triangle is widest; upright text runs toward the apex in the left and right ones,
+                # so those sit a little further in.
+                mx, my = (corners[a][0] + corners[b][0]) / 2, (corners[a][1] + corners[b][1]) / 2
+                d = INSET[side] / (CELL / 2)
+                px, py = mx + (cx - mx) * d, my + (cy - my) * d
+                ax.text(px, py + 0.5, name, ha="center", va="center", fontsize=LABEL_PT, weight="bold", color="black",
+                        family="DejaVu Sans")
+                ax.plot([px - 2.6, px + 2.6], [py - 2.1] * 2, color="black", lw=0.9, solid_capstyle="butt")
             for (a, b) in (("tl", "br"), ("tr", "bl")):     # the diagonals, faint
                 ax.plot(*zip(corners[a], corners[b]), color="#999", lw=0.3, ls=(0, (2, 2)))
     for i in range(1, N):                                    # the grid, faint
@@ -64,8 +72,8 @@ def page(pdf, back):
         ax.text(X0, Y0 + SIDE + 12, "Cube tessellation: fold-map label sheet", fontsize=12, weight="bold")
         ax.text(X0, Y0 + SIDE + 6, "Cut along the black square. Fold with this side as the front (the side you see first "
                 "in step 4). Rows A-H top to bottom, columns 1-8 left to right.", fontsize=6.5, color="#333")
-        ax.text(X0, 22, "Tints: top red, right yellow, bottom blue, left green. Small labels are upright on the flat sheet, "
-                "so their direction on a folded face shows how it turned.", fontsize=6.5, color="#333")
+        ax.text(X0, 22, "Tints: top red, right yellow, bottom blue, left green. Labels are upright on the flat sheet and "
+                "underlined, so their direction on a folded face shows how it turned.", fontsize=6.5, color="#333")
         ax.text(X0, 17, "Print at 100% (actual size). The square is 190 mm; each cell is 23.75 mm. "
                 "Page 2 is optional: print double-sided, flip on long edge.", fontsize=6.5, color="#333")
     pdf.savefig(fig); plt.close(fig)
