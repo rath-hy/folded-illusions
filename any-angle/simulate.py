@@ -168,6 +168,147 @@ def from_flat_folder(cp_path, state_path, sheet_mm=SHEET_MM, printed_side=2, lay
     return Model(out)
 
 
+def sonobe_icosahedron(cp_path, unit_mm=75.0):
+    """The 30-unit Sonobe icosahedron (20 pyramids) from its unit's crease pattern
+    (models/sonobe_unit.fold), one sheet per unit. Unit j sits on the icosahedron's edge j: its center
+    diagonal lies along the edge, and its central square's halves are faces of the two pyramids on that
+    edge (apexes at cube corners, so a pyramid's faces meet at 90 degrees). What shows of a unit is its
+    two flaps, which cover the square's four quarters: crease-pattern faces [14, 15, 19] and [13, 14, 19]
+    (from the left flap) and [5, 6, 20] and [6, 7, 20] (from the right). They show the side that faced
+    down at the start, the back of a layout made with layout.fold_faces(cp_path, unit_mm, printed_side=1)
+    for every sheet. Returns (model, faces per sheet) for layout.face_layout; model face numbers are
+    the layout's (sheet j's faces come after sheet j - 1's)."""
+    import layout as L
+    cp = json.load(open(cp_path))
+    unit = L.fold_faces(cp_path, unit_mm, printed_side=1)
+    S = unit_mm
+    V = np.array(cp["vertices_coords"], float) * S
+    face_no = {tuple(sorted(f)): k for k, f in enumerate(cp["faces_vertices"])}
+    shown = {(14, 15, 19): ("M", "P1", "A"), (13, 14, 19): ("P2", "M", "A"),
+             (5, 6, 20): ("P1", "M", "B"), (6, 7, 20): ("M", "P2", "B")}
+    # The icosahedron: edge s = the unit's center diagonal, half the unit's side
+    g = (1 + 5 ** 0.5) / 2
+    ico = np.array([(0, a, b * g) for a in (-1, 1) for b in (-1, 1)] + [(a, b * g, 0) for a in (-1, 1) for b in (-1, 1)]
+                   + [(b * g, 0, a) for a in (-1, 1) for b in (-1, 1)], float)
+    ico *= (S / 2) / 2.0                                  # the raw edge length is 2
+    edges = [(i, j) for i in range(12) for j in range(i + 1, 12) if abs(np.linalg.norm(ico[i] - ico[j]) - S / 2) < 1e-6]
+    tris = [t for t in ((i, j, k) for i in range(12) for j in range(i + 1, 12) for k in range(j + 1, 12))
+            if all((min(a, b), max(a, b)) in edges for a, b in ((t[0], t[1]), (t[1], t[2]), (t[0], t[2])))]
+    apex = {}
+    for t in tris:
+        c = ico[list(t)].mean(0)
+        apex[t] = c + c / np.linalg.norm(c) * (S / 2) / 6 ** 0.5    # a cube corner over the face
+    out = []
+    for j, (a, b) in enumerate(edges):
+        t1, t2 = [t for t in tris if a in t and b in t]
+        for swap in (False, True):
+            A, B = (ico[b], ico[a]) if swap else (ico[a], ico[b])
+            where = dict(A=A, B=B, M=(A + B) / 2, P1=apex[t1], P2=apex[t2])
+            faces = []
+            for verts, targets in shown.items():
+                k = face_no[tuple(sorted(verts))]
+                order = [int(np.argmin(np.linalg.norm(unit[k] - V[v], axis=1))) for v in verts]
+                P = unit[k][order] + [0, j * S]
+                X = np.array([where[t] for t in targets])
+                faces.append(dict(index=j * len(unit) + k, polygon=unit[k] + [0, j * S], A=_rigid(P, X)))
+            m = Model(faces)
+            # The printed (white) side's normal must point in: the colored side shows.
+            if all(m.normal(i) @ m.point(i, F["polygon"]).mean(0) < 0 for i, F in enumerate(faces)):
+                out += faces
+                break
+        else:
+            raise ValueError(f"unit {j}: no orientation puts the colored side out")
+    return Model(out), [unit] * len(edges)
+
+
+def fortune_teller(cp_path, open_mm=25.0, sheet_mm=SHEET_MM, printed_side=2, layer_mm=0.15):
+    """A fortune teller, partly open, from its crease pattern (models/fortune_teller_cp.fold). Face
+    numbers match layout.fold_faces(cp_path, printed_side=printed_side).
+
+    Folded flat, it's the middle square of the sheet (side S/2) in 8 rigid triangles, each from the
+    center C through an edge midpoint M to a corner K. Each has two surfaces: the inside (the 8
+    triangles where the numbers go) and the outside (the finger pockets). Following the folds (corners
+    to center, turn over, corners to center again) says which crease-pattern face shows on each: both
+    are the same side of the paper, the one that faced down at the start, so a one-sided sheet does.
+    Open, the square becomes a corrugated bowl: C at the bottom, the M at height open_mm, the corners K
+    up and out, every edge at its true length. The inside and outside are layer_mm apart."""
+    import layout as L
+    faces = L.fold_faces(cp_path, sheet_mm, printed_side)
+    S, c = sheet_mm, sheet_mm / 2
+
+    def fold(P, centroid):
+        x, y = centroid
+        P = np.array(P, float)
+        corner = abs(x - c) + abs(y - c) > c
+        if corner:                                   # step 1: the corners to the center
+            if x + y < c:
+                P = np.c_[c - P[:, 1], c - P[:, 0]]
+            elif x - y > c:
+                P = np.c_[P[:, 1] + c, P[:, 0] - c]
+            elif y - x > c:
+                P = np.c_[P[:, 1] - c, P[:, 0] + c]
+            else:
+                P = np.c_[3 * c - P[:, 1], 3 * c - P[:, 0]]
+        P[:, 0] = S - P[:, 0]                        # turn over
+        m = P.mean(0)
+        q = S / 4
+        again = not (q <= m[0] <= 3 * q and q <= m[1] <= 3 * q)
+        if again:                                    # step 2: the corners to the center again
+            if m[1] < q:
+                P[:, 1] = 2 * q - P[:, 1]
+            elif m[1] > 3 * q:
+                P[:, 1] = 6 * q - P[:, 1]
+            elif m[0] < q:
+                P[:, 0] = 2 * q - P[:, 0]
+            else:
+                P[:, 0] = 6 * q - P[:, 0]
+        return P, corner, again
+
+    # Where C, the M and the K go when open: M at radius rm and height open_mm, K at (rk, hk), with
+    # |CM| = S/4, |CK| = S/4 * sqrt(2) and |MK| = S/4 (M and K 45 degrees apart around the axis).
+    a = S / 4
+    hm = open_mm
+    rm = np.sqrt(a * a - hm * hm)
+    from scipy.optimize import brentq
+    g = lambda rk: np.sqrt(2) * rm * rk + 2 * hm * np.sqrt(max(2 * a * a - rk * rk, 0)) - 2 * a * a
+    # Two solutions: take the one reached by opening from closed (all K together on the axis), the
+    # smaller radius, between 0 and where g peaks.
+    peak = np.sqrt(2) * a * np.sqrt(2) * rm / np.hypot(np.sqrt(2) * rm, 2 * hm)
+    if not 0 < open_mm < a / np.sqrt(2) + 1e-9 or g(peak) < 0:
+        raise ValueError(f"open_mm must be between 0 and {a / np.sqrt(2):.1f} (closed)")
+    rk = brentq(g, 0.0, peak) if g(0.0) < 0 else 0.0
+    hk = np.sqrt(2 * a * a - rk * rk)
+
+    def place(Pq):
+        d = Pq - c
+        r = np.linalg.norm(d)
+        if r < 1e-6:
+            return np.zeros(3)
+        u = np.array([d[0], -d[1]]) / r                       # sheet y is down; world y is up
+        rad, h = (rm, hm) if abs(r - a) < 1e-6 else (rk, hk)
+        return np.r_[rad * u, h]
+
+    out = []
+    for k, P in enumerate(faces):
+        # The folds are followed looking at the side that's up at the start (side A), and that side
+        # ends up hidden: the printed side is the other one, so its coordinates are A's mirrored.
+        Pa = np.c_[S - P[:, 0], P[:, 1]]
+        Pq, corner, again = fold(Pa, Pa.mean(0))
+        if not corner:
+            continue                                         # the base: always inside, never seen
+        X = np.array([place(p) for p in Pq])
+        n = np.cross(X[1] - X[0], X[2] - X[0])
+        n /= np.linalg.norm(n)
+        inward = np.array([0, 0, hk]) - X.mean(0)
+        if n @ inward < 0:
+            n = -n
+        inside = again                                       # folded twice: the inside of the bowl
+        X = X + (layer_mm if inside else -layer_mm) * n
+        A = _rigid(P[:3], X[:3])
+        out.append(dict(index=k, polygon=P, A=A, surface="inside" if inside else "outside"))
+    return Model(out)
+
+
 def _toposort(n, above):
     indeg = np.zeros(n, int)
     for g in range(n):
@@ -251,12 +392,14 @@ def random_camera(model, rng, around=(0, 0, 1.0), max_tilt=55, distance=(0.9, 2.
 # Photos
 
 
-def photograph(model, sheet, camera, rng=None, blur=0.8, noise=0.01, light=(0.35, 0.65), background=None,
+def photograph(model, layout, sheet, camera, rng=None, blur=0.8, noise=0.01, light=(0.35, 0.65), background=None,
                interreflection=0.0, white_balance=0.0, jpeg_quality=None):
-    """A photo of the model printed with sheet (a layout.Print, gray or color) from camera. Returns
-    (photo (H, W, 3) in [0, 1], truth) where truth holds sheet_mm (H, W, 2) for every pixel showing
-    the printed side (NaN elsewhere), face (H, W) the layout face shown (-1 for no paper), side (H, W)
-    1 printed, 2 back, 0 none, and H {face: homography sheet mm -> pixels}.
+    """A photo of the model, printed per layout with sheet (a layout.Print of its canvas, gray or
+    color), from camera. Model faces are layout fronts (index < N); where the camera sees a face's
+    other side it shows that face's back, face index + N. Returns (photo (H, W, 3) in [0, 1], truth)
+    where truth holds sheet_mm (H, W, 2), the canvas point each pixel of paper shows, face (H, W) the
+    layout face (-1 for no paper), side (H, W) 1 front, 2 back, 0 none, and H {face: homography canvas
+    mm -> pixels}.
 
     Three things that make color unreliable, all off by default:
       interreflection  light bounced off other faces onto each pixel, tinted by their print: a crude
@@ -265,6 +408,7 @@ def photograph(model, sheet, camera, rng=None, blur=0.8, noise=0.01, light=(0.35
       white_balance    the camera's color balance off by up to this share per channel (0.1 = 10%)
       jpeg_quality     save as JPEG, which keeps color at half resolution (4:2:0)"""
     rng = np.random.default_rng(0) if rng is None else rng
+    to_back, N = layout.to_back, layout.n_front
     W, H = camera.size
     depth = np.full((H, W), np.inf)
     label = np.full((H, W), -1)
@@ -325,12 +469,9 @@ def photograph(model, sheet, camera, rng=None, blur=0.8, noise=0.01, light=(0.35
         if not m.any():
             continue
         up = side[m][0] == 1
-        if up:
-            scale = px_per_mm(homs[F["index"]], F["polygon"].mean(0))
-            v = sheet.sample(sheet_mm[m], px_per_mm=scale, outside=1.0)
-            v = v if color else v[:, None] * np.ones(3)
-        else:
-            v = np.ones((m.sum(), 3))
+        scale = px_per_mm(homs[F["index"]], F["polygon"].mean(0))
+        v = sheet.sample(sheet_mm[m] if up else to_back(sheet_mm[m]), px_per_mm=scale, outside=1.0)
+        v = v if color else v[:, None] * np.ones(3)
         light_in = np.full((m.sum(), 3), shades[k])
         if interreflection:
             light_in += interreflection * _bounced_light(model, k, model.surface(k, sheet_mm[m]), seen_normal, shades, mean_color)
@@ -347,8 +488,13 @@ def photograph(model, sheet, camera, rng=None, blur=0.8, noise=0.01, light=(0.35
 
     face_index = np.array([F["index"] for F in model.faces])
     truth_face = np.where(label >= 0, face_index[np.maximum(label, 0)], -1)
-    sheet_mm[side != 1] = np.nan
-    return out, dict(sheet_mm=sheet_mm, face=truth_face, side=side, H=homs, model=model, camera=camera)
+    back = side == 2
+    sheet_mm[back] = to_back(sheet_mm[back])
+    truth_face[back] += N
+    mirror = np.array([[-1, 0, 2 * layout.sheet_mm], [0, 1, 0], [0, 0, 1.0]])
+    homs.update({f + N: Hf @ mirror for f, Hf in list(homs.items())})
+    sheet_mm[side == 0] = np.nan
+    return out, dict(sheet_mm=sheet_mm, face=truth_face, side=side, H=homs, model=model, camera=camera, layout=layout)
 
 
 def _bounced_light(model, k, X, seen_normal, shades, mean_color):
@@ -390,6 +536,10 @@ def _solve_bowed(model, k, camera, pts, xy, iterations=6):
 def true_photo_points(truth, face, xy):
     """Where sheet points of a layout face really land in a simulated photo (bow included)."""
     model, camera = truth["model"], truth["camera"]
+    xy = np.atleast_2d(xy)
+    layout = truth["layout"]
+    if face >= layout.n_front:
+        face, xy = face - layout.n_front, layout.to_back(xy)
     k = next(i for i, F in enumerate(model.faces) if F["index"] == face)
     return camera.project(model.surface(k, xy))[0]
 
@@ -402,7 +552,7 @@ def _background(rng, shape, cells=6):
 
 
 def evaluate(result, truth, tol_px=(1.0, 2.0)):
-    """How well a recovered map matches the truth, over the pixels showing the printed side. Error is
+    """How well a recovered map matches the truth, over the paper in view (either side). Error is
     in photo pixels: where the recovered sheet point would really land, through the true map of the
     face the pixel shows. That's how far off a picture printed from the recovered map would appear."""
     shown = np.isfinite(truth["sheet_mm"][..., 0])
@@ -447,9 +597,9 @@ def compare_layouts(model, layouts, views=8, around=(0, 0, 1.0), max_tilt=55, di
         scenes.append((m, cam, int(rng.integers(1 << 30))))
     rows = []
     for name, lay in layouts.items():
-        pr = L.Print(L.render(lay, 20), lay.sheet_mm)
+        pr = L.sheet_print(lay)
         for v, (m, cam, s) in enumerate(scenes):
-            photo, truth = photograph(m, pr, cam, np.random.default_rng(s))
+            photo, truth = photograph(m, lay, pr, cam, np.random.default_rng(s))
             res = rc.recover(photo, lay, pr)
             e = evaluate(res, truth)
             a = np.asarray(around, float)

@@ -11,6 +11,67 @@ The cube anamorphosis (`fold-map/cube_anamorphosis.ipynb`) works from one photo 
 
 The idea: give every face of the crease pattern its own small grid of markers, sized to that face, so no marker crosses a crease, and a marker's number says which face it's on.
 
+## Running it
+
+[`make_print.py`](make_print.py) runs the whole thing. Models: `sonobe`, `kaleidocycle`, `crane`, `fortune-teller`, or any `.fold` crease pattern (with `--sheets`, `--sheet-mm`, `--printed-side`).
+
+```bash
+# 1. The calibration sheet: markers on every face, both sides of every sheet, on US Letter pages.
+python make_print.py calibrate sonobe              # -> out/sonobe/calibration.pdf
+
+# 2. Print it at 100%, double-sided (flip on the long edge), cut, fold, assemble any way you like,
+#    and photograph the model from where it will be seen. Then, per viewpoint, the photo and the
+#    picture to show from there (one --view, or several of the same model):
+python make_print.py picture sonobe --view side_a.jpg person_a.jpg --view side_b.jpg person_b.jpg
+```
+
+Step 2 writes, to `out/<model>/`:
+- `picture.pdf`: the print, every sheet's number on its back;
+- `guide_A.png`, …: each photo with every face labeled by its sheet's number, so each picture sheet goes where its calibration sheet was;
+- `render_A.png` and `compare_A.png`: the photo repainted from the print, what you should see from there.
+
+It works on the full photo (no cropping), about 25 s per view. The picture's colors are printed as they are: faces in shadow come out darker. The picture is centered on the model and sized to the middle 90% of it; `--zoom 1.25` makes it bigger, for thin tips that would otherwise fall past its edge (the kaleidocycle's hexagon points). Color runs `--bleed` mm (default 3) past what the photo shows, but only within each face: never across a crease, onto a tab or over a cut line. [`figures.py`](figures.py) remakes the step-by-step simulation figures in `gallery/`.
+
+## Building the kaleidocycle
+
+A ring of 6 tetrahedra that rolls inside out. Each sheet carries 3 tetrahedra, one per row of 4 triangles. Light gray trapezoids on the sheet are glue tabs. You'll need scissors, a ruler, an empty ballpoint pen for scoring, and double-sided tape or a glue stick.
+
+**Print** `python make_print.py calibrate kaleidocycle` (4 Letter pages):
+- double-sided, flipping on the long edge, at 100%, not "fit to page" (the gray square around each sheet must measure 200 mm);
+- on matte paper, ideally 100–120 gsm (28–32 lb). Card stock is too thick.
+
+**1. Cut each sheet.** Cut along the outer outline, tabs included. The front (pages 1 and 3) has the tabs on the right and at the bottom. Cut by the front's lines: duplex printing shifts the back by a millimeter or two.
+
+**2. Score and pre-fold.** Score every line, including the tab lines, with the pen against the ruler. Then, with the front facing you:
+- **slanted lines:** fold away from you (mountain folds), so the front ends up outside;
+- **horizontal lines between rows:** these are the hinges. Fold them hard both ways, several times;
+- **tabs:** fold back, behind the sheet.
+
+**3. Join the sheets into one strip.** Lay sheet 2 below sheet 1, both fronts up. Sheet 2's top edge lies exactly on sheet 1's bottom edge, so the staircase carries on. Tape sheet 1's two bottom tabs to the back of sheet 2. You now have one strip of 6 rows; sheet 2's bottom tabs are still free.
+
+**4. Close each row into a tetrahedron.** Start at one end and work row by row. Put tape on the printed side of the row's right-hand tab. Bring the row's left slanted edge over to it and press, with the tab inside under the leftmost triangle. The strip becomes a twisted tube; let it pinch flat along the hinges.
+
+**5. Close the ring.**
+- Bend the tube round until sheet 2's bottom end meets sheet 1's top end, which is still open.
+- Tape the two free tabs and slide them inside that opening. The left tab goes under the first triangle of sheet 1's top row, the right tab under its third triangle: the two that point down.
+- Press the opening flat into a hinge like the others, pressing the tabs from outside (a pencil helps).
+- If the ring won't close without twisting, the tabs are swapped.
+
+**6. Break it in.** Roll the ring inward through several slow full turns. It starts stiff and loosens. At its most closed point the center is a pinhole.
+
+**Calibrate.** The faces come round in 4 groups, a new group facing up each quarter turn.
+- For each picture: roll the ring to a position, let it settle on the table, and photograph it from where it will be watched (usually above, at a slight angle).
+- The underside shows other faces, so one position can also give a second picture, from below.
+- Use soft, even light (a window, overcast daylight) and no lamp straight on: glare on toner hides markers.
+
+Then:
+
+```bash
+python make_print.py picture kaleidocycle --view pos1.jpg picture1.jpg --view pos2.jpg picture2.jpg
+```
+
+Check `render_*.png`, then print `out/kaleidocycle/picture.pdf` the same way. Build it the same way, but cut and fold by the gray lines on the **back** (the inside), and keep the same assembly: sheet 1 above sheet 2 (the numbers are on the backs), the same edges joined. Each picture shows when the ring is rolled to its position.
+
 ## How it works
 
 - **[`layout.py`](layout.py): the calibration sheet.**
@@ -31,9 +92,10 @@ The idea: give every face of the crease pattern its own small grid of markers, s
   - **`face_poses`:** each face's pose, given the camera matrix (from the EXIF focal length).
   - **`calibrate_focal`:** the focal length from the photo itself, treating each face as a view of a flat target. It needs faces at clearly different angles, and it's rough with bowed paper.
 - **[`picture.py`](picture.py): map to print.**
-  - **`project_picture`:** colors every visible sheet point with the picture's color where it lands, plus 3 mm of bleed.
-  - **`white_levels`:** measures each face's lighting, to even it out.
-  - **`predicted_view`:** shows what you should see from the camera.
+  - **`project_picture`:** colors every visible sheet point with the picture's color where it lands, plus 3 mm of bleed (within the same side of the same sheet).
+  - **`merge_prints`:** one print from several viewpoints. A face seen from two goes to the photo that shows it larger.
+  - **`number_sheets`, `assembly_guide`:** each sheet's number on its back, and each photo with its faces labeled by sheet number.
+  - **`predicted_view`, `fill_seams`:** shows what you should see from the camera, with the thin seams between faces given to the nearest face, as the bleed does on paper.
   - **`compare_folds`:** measures how far two folds of the same sheet differ, seen from one tripod spot.
 - **[`simulate.py`](simulate.py): testing without paper.**
   - **Models:** folds the sheet in 3D: the cube's corner, a zigzag of parallel creases, or any flat Flat-Folder model with its layers stacked. Faces can bow.
@@ -260,10 +322,208 @@ The grid with cells up to 16 mm is now the only pattern. `charuco_layout` still 
 
 The step-by-step figures match the previous run (cube 98.4%, zigzag 74.8% plain and 97.3% with color, crane 97.7% and 96.2%), and the tests pass.
 
+## Both sides of the paper (Dec 1)
+
+For models that show both sides, `face_layout(..., sides=2)` put markers on the back too. (Since Dec 3 every layout is two-sided and `sides` is gone; see "Several sheets, always both sides".)
+
+**How it's laid out:**
+- **The back isn't a mirrored copy.** A mirrored marker reads as an invalid code, so each back face gets its own grid of ordinary markers, readable from that side, with new marker numbers.
+- **Coordinates:** the back is drawn beside the front, as one sheet twice as wide. The back is x in [S, 2S], seen from the back, so front point (x, y) is at (2S − x, y). The back of face f is face f + N.
+- **Recovery is unchanged:** "face 2, back side" is simply another face.
+- **What does change:** the things that assumed a square sheet. Rendering, the color code and the `Print` sampler now handle the wider sheet. `save_pdf` and `save_print` write one page per side; print them double-sided, flipping on the long edge.
+
+**Printer alignment:** front and back won't line up exactly, typically by a millimeter or two. That doesn't matter for calibration, since each side is measured by its own markers. It does matter for the picture print, whose back may sit a little off. Bleed covers part of that.
+
+**Results:** a staircase seen from below its steps shows 48% front and 52% back (simulation, one view):
+
+| | one-sided sheet | two-sided sheet |
+| --- | --- | --- |
+| paper within 1 px | 48% (the back is blank and can't be mapped) | 100% |
+| picture error | 0.118 | 0.030 |
+
+**How we know:** simulation, one view, plus a test on that view. The simulator now prints the back of a two-sided sheet (then `photograph(..., back_offset=N)`; since Dec 3, `photograph(model, layout, ...)`).
+
+## The fortune teller (Dec 1)
+
+**It shows only one side of the paper.** I first said it shows both, and I was wrong. Following the folds:
+- **Step 1:** the corners fold to the center onto side A.
+- **Step 2:** turn the sheet over; the corners fold to the center again, onto side B.
+
+The toy's inside and outside both show side B, the side facing down at the start, and side A ends up pressed against itself. That's why instructions say to start colored side down. A one-sided sheet does, printed on the side that faces down when you start folding.
+
+**The crease pattern** is [`models/fortune_teller_cp.fold`](models/fortune_teller_cp.fold), written by hand:
+- **Geometry:** a 4 × 4 grid of 50 mm squares plus both diagonals of each quadrant, which is 25 vertices, 56 creases and 32 right-triangle faces.
+- **Where the creases come from:** corners to center (the diamond through the edge midpoints), corners to center again from the other side (the quarter lines), then folds in half both ways (the midlines and long diagonals).
+- **Checks:** every interior vertex meets Kawasaki's condition (a test checks this).
+- **Left open:** mountain and valley aren't assigned (`U`). The layout only needs the faces.
+- **Its sheet:** every triangle gets 4 markers in 12.1 mm cells, 128 markers in all.
+
+**A 3D model for the simulator,** `simulate.fortune_teller`:
+- **Its shape:** folded, the fortune teller is the sheet's middle 100 mm square in 8 rigid triangles. Each runs from the center C through an edge midpoint M to a corner K. Each has an inside surface (where the numbers go) and an outside (the finger pockets).
+- **Which faces show:** the model follows the folds by composing reflections, which finds the crease-pattern face showing on each surface: 8 inside and 8 outside. The other 16 stay hidden in the base.
+- **Its pose:** partly open, as a corrugated bowl. C is at the bottom, each M at height `open_mm`, the corners up and out. Every edge keeps its true length (to 1e-11 mm).
+- **What it leaves out:** the pockets' thickness and the paper's curl.
+
+Step-by-step figures (simulation, one view each):
+
+| view | faces found | within 1 px | unmapped | picture error |
+| --- | --- | --- | --- | --- |
+| above, looking in | 7 | 94.7% | 2.1% | 0.040 |
+| above, color-coded | 7 | 92.3% | 2.3% | 0.040 |
+| low, from the side | 6 | 82.6% | 8.6% | 0.055 |
+| side, color-coded | 6 | 81.0% | 9.0% | 0.056 |
+
+From the side, one face is nearly edge-on and none of its markers read, and a steep sliver stays over 3 px off. The color code doesn't help at that angle.
+
+**Figures:** regenerate them with `simulate.fortune_teller` (they aren't in `gallery/`).
+
+## How much bending recovery can take (Dec 3)
+
+Paper that bends instead of folding flat (pulled petals, curls) isn't a problem for recovery as such. Recovery never uses the folding sequence. It assumes only that each face of the crease pattern is close to a plane, plus a smooth deviation (a homography and a thin-plate spline). The question is how far a face can bow before that breaks.
+
+**Test:** the cube with every 50 mm face bulging out of its plane by a given amount, largest in the middle, from 4 views (simulation).
+
+| bow | within 1 px | within 2 px | missing | markers read |
+| --- | --- | --- | --- | --- |
+| 0 | 100% | 100% | 0% | 27 |
+| 1 mm (2% of the face) | 86% | 97% | 0.9% | 26 |
+| 3 mm (6%) | 63% | 78% | 2.5% | 20 |
+| 6 mm (12%) | 33% | 49% | 16% | 11 |
+| 10 mm (20%) | 7% | 19% | 49% | 4 |
+
+Past a few mm, the markers themselves bend and stop reading, and the spline has too few points to follow the shape.
+
+**A fix this test turned up:**
+- **The regression:** since every cell got a marker, a spline through the marker corners follows a bow better than the patch alignment, which was tuned for the sparse ChArUco markers. Bending was making bowed faces worse than skipping it (1 mm: 80% within 1 px, against 95% for the marker spline alone).
+- **The fix:** `refine` now builds up to three candidates per face: the ECC homography, the marker spline, and patches. It keeps the one whose print lines up best with the photo (`_alignment`, the mean local correlation).
+- **Results:** within 1 px at 1, 3, 6 and 10 mm went from 80, 46, 31 and 6% to 86, 63, 33 and 7%. Flat faces stay at 100%.
+- **Cost:** the crane figure slipped from 96.7% to 95.1% (and 95.2% to 93.4% color-coded), because the score sometimes keeps the slightly worse candidate.
+- **Simplified:** the "bowed face" special case and the marker corners mixed into bending are gone (dropping the corners made no difference).
+
+## Several sheets, always both sides (Dec 3)
+
+Models made of several sheets (modular origami) need one layout across all of them, so the canvas changed:
+- **Rows are sheets, columns are sides.** Sheet j's front is x in [0, S], y in [jS, (j+1)S]; its back is beside it, x in [S, 2S], mirrored as before (front (x, y) is back (2S − x, y)). `face_layout` takes one sheet's faces or a list of them, one per sheet.
+- **Every layout is two-sided.** Even when a model shows one side, the other side is laid out and printed. It costs nothing but ink and makes every model work the same way. `sides` and `back_offset` are gone. Face numbering: `faces[:N]` are the fronts of all sheets in order, and the back of face f is f + N (`layout.n_front`, `layout.to_back`, `layout.sheet_of`).
+- **Marker budget.** DICT_4X4_1000 has 1,000 markers, and `face_layout` now raises if a layout needs more. (A `use=` option to mark only some faces was added here and removed on Dec 4: every face gets markers.)
+- **Printing.** `print_pages` (used by `save_pdf` and `save_print`) packs as many sheets onto each page as fit (A4 then; US Letter since Dec 4), each with a cut line and its number, then a back page with every sheet where its front is, seen from behind. Print double-sided at 100%, flipping on the long edge.
+- **Simulator:** `photograph(model, layout, print, camera, ...)` reads the side each pixel shows from the layout.
+
+Regenerated on the new canvas (simulation, one view each), the earlier figures match or slightly beat the last run: cube 98.5%, zigzag 74.9% plain and 97.6% color-coded, crane 95.5% and 94.5% (from 95.1% and 93.4%: the 1% of the crane that shows its back now has markers), staircase 99.9%.
+
+## The Sonobe icosahedron (Dec 3)
+
+**Why it:** 30 identical units, each folded flat, assembled into an icosahedron with a three-sided pyramid on each of its 20 faces. Every visible face is a flat triangle in a known 3D pose, which is what recovery wants, and the model has faces at many angles.
+
+**The crease pattern,** [`models/sonobe_unit.fold`](models/sonobe_unit.fold) (supplied, then checked):
+- **Fold angles:** the flap creases are 67.66°, which is the icosahedron's dihedral angle (138.19°) plus twice the angle a pyramid face makes with its base (54.74°), minus 180°. The pyramid's own creases are 90°. Both are what an icosahedron of cube-corner pyramids needs.
+- **Rigid folding:** folding the pattern face by face from one face, with those angles, puts every vertex in the same place whichever path reaches it, to 5e-16.
+- **Visible faces:** the four flap triangles that show (crease-pattern faces 13, 14, 15, 19 / 5, 6, 7, 20, two per flap) cover the four quarters of the unit's central square.
+
+**The 3D model,** `simulate.sonobe_icosahedron`: unit j lies along the icosahedron's edge j, its center diagonal on the edge (edge length S/2), its four visible triangles going to the two pyramid apexes beside that edge. Each unit is turned so its colored side (the back of the sheet, which starts face down) faces out. 120 faces, every edge its true length (to 1e-6 mm; a test checks this, the colored side out, and the layout).
+
+**Its sheets:** 30 sheets of 75 mm. At first only the 120 faces this model shows got markers (480 markers), to stay under DICT_4X4_1000's 1,000. That was a mistake, corrected the next day: the method must not assume which faces show, and the real assembly showed different ones (see Dec 4 and 5).
+
+**Analysis** (simulation, one view at 190 mm, 75 mm units, with that 480-marker sheet):
+
+| | faces found | within 1 px | unmapped | picture error |
+| --- | --- | --- | --- | --- |
+| plain | 27 of 48 | 90.2% | 9.8% | 0.052 |
+| color-coded | 25 of 48 | 88.0% | 12.0% | 0.057 |
+
+- **What's missed:** the 21 faces it misses are the partly hidden ones, tucked between neighboring pyramids or nearly edge-on (under about 2,000 px each). Together they're 9% of the paper in view. Faces it finds are almost all within 1 px.
+- **Color didn't help here**, as with the fortune teller at a slant: the missed faces are small and steep, not just short of markers.
+- **Small markers:** 4.6 mm cells are near the limit at this distance. Bigger units (or a closer photo) would read more of them.
+
+**Not simulated:** the units' thickness and the small gaps where the tabs tuck into pockets.
+
+## Markers on every face (Dec 4)
+
+Every face of every sheet now gets markers on both sides, with no exceptions: the method shouldn't need to know which faces will show. For the Sonobe that's 1,440 faces and 5,760 markers (4 per face, 4.6–6.8 mm cells), more than any OpenCV dictionary has.
+
+**A bigger marker set, `4X4_EXT`** (`layout.aruco_dictionary`, now the default):
+- **What's in it:** every 4×4 code with an even number of black bits, one per rotation, skipping codes that equal one of their own rotations and codes with fewer than 4 black or white bits. That's 8,072 markers.
+- **Why it's as safe as DICT_4X4_1000:** two even codes always differ in at least 2 bits, in any rotation, so a single misread bit is rejected rather than read as another marker. DICT_4X4_1000's own minimum distance is also 2, with no error correction. A test checks this for all pairs.
+- **The cost:** half of all 4×4 codes are now valid, so random patterns pass as markers more often.
+
+**Also:** pages are US Letter, 6 Sonobe units per page; identical sheets are tiled once (the 30-sheet layout builds in 5 s).
+
+**A check of the printed sheet** (one phone photo of a flat page at a steep angle; real paper, real printer):
+
+| part of the page | small markers (4.6 mm) | large markers (6.8 mm) |
+| --- | --- | --- |
+| near, in focus (15–20 px/mm) | 96% | 100% |
+| middle, softer and steeper (10–12 px/mm) | 59% | 83% |
+| far, out of focus | 0% | 0% |
+
+- **Focus, not size:** the far units are about as many px/mm as the middle ones; depth of field lost them.
+- **False reads:** 4 of 320 reads (1.25%), all in the half-blurred band.
+
+## The real Sonobe (Dec 5)
+
+All 30 units folded from the printed sheets, assembled at random, and photographed with a phone. Recovery ran on the photos as they are (real paper, real light):
+
+| photo | markers | faces | paper in view mapped |
+| --- | --- | --- | --- |
+| partial model, 6 units | 36 | 16 | most (not measured) |
+| assembled, at a slant | 50 | 21 | 75% |
+| from above, along a 5-fold vertex | 64 | 29 | 83% |
+| from the side, hard side light | 60 | 25 | 72% |
+| side A of a two-view pair | 52 | 27 | 82% |
+| side B (opposite) | 46 | 22 | 79% |
+
+"Mapped" counts bright pixels near the model as paper, so a white cable in one photo lowers its figure a little.
+
+- **No false reads on the models.** Every marker read on the partial model came from the 6 units on it.
+- **The real fold shows different faces than the simulation.** The real units show crease-pattern faces 3, 7, 9, 11, 16 and 19 on the front of the sheet; the simulated assembly assumed 13–15, 19 and 5–7, 20 on the back. With markers only on the simulated ones, these photos would have found almost nothing. Marking every face is what made this work. (`simulate.sonobe_icosahedron` is unchanged and still assumes the other faces.)
+- **What's missed:** faces nearly edge-on to the camera, and faces in deep shadow. Many markers aren't found at all because their black border runs into a flap edge or crease shadow and no closed square is seen. One marker plus the printed pattern is enough to map a face, so this costs little.
+- **What helps:** a head-on view (from above along a vertex was best), soft even light, the model filling the frame.
+
+**Two viewpoints, two pictures.** Photos from opposite sides of the same assembled model share no faces at all, so each side can show its own picture with no conflict (`merge_prints`; `make_print.py picture` with two `--view`s). With two portraits, both faces came out recognizable, with thin cracks along some seams and white wedges at the rim (`gallery/two_people/`).
+
+**Assembly order needn't be tracked.** A marker's number says which sheet it's on and which face of it, so each photo records where every visible unit sits. The picture print puts each sheet's number on its back, and the assembly guide labels the photo: swap each picture unit in for the same-numbered calibration unit.
+
+**Fixed along the way:**
+- **Bleed crossed sheets:** the 3 mm bleed ran past a sheet's edge onto its back and into the next sheet on the canvas. It now stays within one side of one sheet.
+- **`predicted_view` failed on large photos** (OpenCV's remap is limited to 32,767 px per side; it was given every paper pixel as one column).
+
+**Lighting compensation removed.** The print used to darken faces that were brighter in the calibration photo, to cancel the lighting. Since print can only darken, one face in deep shadow darkened the whole picture, and it only helps under the same light as the photo. The picture's colors are now printed as they are; the point is the mask, where each face shows.
+
+**One command.** The scripts that ran all this lived in a scratch folder; they're now [`make_print.py`](make_print.py) (see "Running it") and [`figures.py`](figures.py).
+
+## Framing, a real crane, and seeding faces from neighbors (Dec 5, later)
+
+**Framing.** The picture used to be centered on the bounding box of all mapped paper. On a crane photographed with one wing mapped and the other not, that put the picture's center beside the body, and half the portrait fell on the gap between wing and body. `picture_frame` now centers on the mapped paper's centroid and sizes the picture to the box holding the middle 90% of it each way, so a long thin flap can't pull it off the main body.
+
+**A real crane**, both sides photographed, one portrait each: 8 faces per side (the two halves of the body, a wing on one side, the small flaps at its base), with the face continuous across the body's center crease. The other wing, the neck and the tail weren't mapped: they're thin, often at a slant, and on one wing the toner's glare washed out the markers. The Sonobe looked better and is the one being taken forward.
+
+**Seeding faces from their neighbors: tried and removed.** Two faces that share a crease meet along it in 3D, so a face with no readable marker is its neighbor's plane turned about the crease. Each fold angle predicts its homography (from the neighbor's homography and the phone's focal length), the best-matching angles were refined with ECC, and a face was kept only if markers read on the photo flattened through its new map belonged to it and its pattern matched.
+- **It works where it applies.** On the simulated cube with one face's markers deleted, it found that face every time: 69–75% of paper within 1 px became 100%, with no wrong faces.
+- **The pattern alone isn't enough.** Faces' marker grids look alike, so the first version accepted a hidden face folded into a visible face's place. Reading markers on the flattened photo is what tells them apart.
+- **It found almost nothing on the real photos:** 1 face in 7 photos (5 Sonobe, 2 crane). On the Sonobe a unit shows two pairs of crease-sharing faces (3 and 19, 9 and 11); when one of a pair is found and the other isn't, the other is usually turned away at the rim. The real misses are whole units at the rim with no face read, whose only neighbors are on other sheets. On the crane, flat folds put a face's crease-pattern neighbors underneath it.
+- **What the misses point to instead:** fewer, bigger markers with more white around them (rim faces read nothing at all; needs a reprint), and soft light or several shots with the light moved (glare and shadow).
+
+## The kaleidocycle (Dec 6)
+
+A ring of 6 tetrahedra that rolls inside out endlessly. Each tetrahedron's 4 faces take turns facing up, so up to 4 pictures, one per quarter turn, can come from one model. All of its faces are large, flat and the same shape, with nothing tucked over them. The preset is `kaleidocycle`, from [`models/kaleidocycle.fold`](models/kaleidocycle.fold): 2 sheets of 3 tetrahedra, joined end to end.
+
+- **Not regular tetrahedra.** The first draft used equilateral triangles. A ring of 6 regular tetrahedra can be assembled but collides partway round (published, and confirmed by tracing the linkage's motion with collision tests). The ring turns freely while hinge length ≤ 2/√3 × the distance between a tetrahedron's two hinges.
+- **The ratio is 1.12.** The center closes completely only at that limit. At 1.0 the smallest center opening is 8 mm across; at 1.12 it's under 2 mm, and the 3% of clearance before collisions leaves room for paper thickness.
+- **Faces are 53 × 60 × 60 mm triangles**, each with 4 markers of 12.6 mm cells, front and back.
+- **Glue tabs and fold lines.** A `.fold` can list edges that get glue tabs (`"any-angle:glue_tabs"`; `layout.fold_tabs`), drawn on both prints in light gray. The picture print now also carries every face's outline (`picture.fold_lines`) in thin gray wherever nothing is painted, mostly the backs. The kaleidocycle has to be cut and scored along exact lines; the Sonobe never needed them.
+
+**Real paper: two pictures that swap by rolling.** One calibration print, folded, photographed in 2 poses one roll apart (12 faces each, together all 24 outside faces). Markers read: 40 and 46 per photo, and every visible face was found. A spring wreath and a winter wreath were placed on them (`--zoom 1.25 --bleed 15`), printed, folded and photographed once in each pose. Judged by eye: both wreaths are continuous across the creases, with jogs of about 1 mm.
+- **Same way up matters.** A first pair of poses that needed the ring flipped over between them gave a scrambled winter until the print was turned over too. Poses one roll apart avoid that.
+- **Bleed of 3 mm left a white triangle** at a tip near the center hole that neither photo showed; 15 mm filled it.
+- The prints are [`prints/kaleidocycle_calibration.pdf`](prints/kaleidocycle_calibration.pdf) and [`prints/kaleidocycle_wreaths.pdf`](prints/kaleidocycle_wreaths.pdf).
+
 ## Not done yet
 
-- **Print a per-face sheet and fold it.** The calibration sheet for the seamless cube is `out/calibration_a4.pdf` after running the notebook; print at 100%.
+- **Measure how far a folded picture lands from the render.** The kaleidocycle's has only been judged by eye, and no Sonobe picture print has been folded yet.
+- **Fewer, bigger markers** (2 per face, more white around them) for rim faces at steep angles, and **several shots** from the same spot with the light moved, for glare and shadow.
+- **Guard single-marker faces.** A face found from one marker whose pattern doesn't match should be dropped; the larger marker set makes false reads likelier (none seen on models so far).
 - **Measure how well a fold repeats** (notebook section 6, with two tripod photos). The picture only lands where the calibration says if the second fold matches the first, and nothing here measures that yet.
 - **Get a `.fold` crease pattern for the cube tessellation** (cubism), the model this is most meant for.
 - **Steep, small crane faces are still missed.** On the crane, 29% of visible paper is missing on average, and the color code recovers about one face per view.
 - **Print the color-coded sheet** and check how a real printer and phone treat the code.
+- **Update the simulated Sonobe** to show the faces the real assembly shows.

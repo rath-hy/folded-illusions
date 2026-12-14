@@ -19,7 +19,7 @@ folders don't share code.
 import cv2
 import numpy as np
 
-from layout import E1, E2, Print, code_uv, inside, inset, intrinsics, project, px_per_mm, render
+from layout import E1, E2, code_uv, inside, inset, intrinsics, project, px_per_mm, sheet_print as sheet_print_of
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -296,14 +296,12 @@ def align_face(g, sheet_print, layout, f, H, seeds=None, allowed=None, search_mm
     return H, best
 
 
-def bend(g, sheet_print, layout, f, warp, extra=None, allowed=None, smoothing=1.0, extra_smoothing=30.0,
-         min_patches=6, max_px=700):
+def bend(g, sheet_print, layout, f, warp, allowed=None, smoothing=1.0, min_patches=6, max_px=700):
     """For paper that isn't quite flat: small ECC alignments (shifts) over patches of the face, each
     saying where its patch center really is, and a thin-plate spline through them on top of warp's
     homography. In rounds of shrinking patches (about 2, 1, then 1/2 a cell), each looking through the
-    last round's warp. Patches that lock onto the wrong spot of a repeating pattern are dropped. extra:
-    (P, Q) more points, such as marker corners, trusted less but filling in where no patch is close,
-    like a rim that curls. Returns (warp, P, Q) or None if too few patches aligned."""
+    last round's warp. Patches that lock onto the wrong spot of a repeating pattern are dropped.
+    Returns (warp, P, Q) or None if too few patches aligned."""
     cell = layout.cell_mm[f] or 5.0
     H, out = warp["H"], None
     for patch_mm in (max(2 * cell, 8.0), max(cell, 6.0), max(cell / 2, 4.0)):
@@ -336,23 +334,34 @@ def bend(g, sheet_print, layout, f, warp, extra=None, allowed=None, smoothing=1.
             if keep.all() or keep.sum() < min_patches:
                 break
             P, Q = P[keep], Q[keep]
-        sm = smoothing
-        if extra is not None:                           # extra points only where no patch is close
-            far = np.min(np.linalg.norm(extra[0][:, None] - P[None], axis=-1), axis=1) >= patch_mm
-            sm = np.r_[np.full(len(P), smoothing), np.full(far.sum(), extra_smoothing)]
-            P, Q = np.r_[P, extra[0][far]], np.r_[Q, extra[1][far]]
-        warp, out = fit_warp(P, Q, sm, H=H), (P, Q)
+        warp, out = fit_warp(P, Q, smoothing, H=H), (P, Q)
     return None if out is None else (warp,) + out
 
 
-def refine(photo, markers, layout, fits, sheet_print, ecc=True, bent=True, marker_smoothing=30.0, label=None):
-    """Adds a warp to every fitted face: ECC for the face as a whole, then (if bent) patches and a
-    spline. Also adds P, Q: sheet and photo points the warp agrees with.
+def _alignment(g, sheet_print, layout, f, warp, allowed=None):
+    """How well a warp lines the face's print up with the photo: the mean local correlation over the
+    face's pixels where the print has detail. Used to choose between candidate warps."""
+    v = _flatten(g, sheet_print, layout, f, warp, max_px=400, allowed=allowed)
+    if v is None or v["face"].sum() < 100:
+        return -np.inf
+    ncc, spread = _local_ncc(v["R"], cv2.GaussianBlur(v["T"], (0, 0), 0.8), v["face"], _window(layout, f, v["A"][0, 0]))
+    judged = v["face"] & (spread > 0.08) & np.isfinite(ncc)
+    return float(ncc[judged].mean()) if judged.sum() >= 100 else -np.inf
 
-    A face whose markers miss one homography by over a pixel is bowed: its patches start from a spline
-    through the marker corners, which already follows the bow, and those corners fill in where no patch
-    aligned. label: the face of each pixel from a first pass of assign(); with it, each face is fitted
-    to only its own pixels, starting from the first pass's ECC homography."""
+
+def refine(photo, markers, layout, fits, sheet_print, ecc=True, bent=True, marker_smoothing=30.0, label=None):
+    """Adds a warp to every fitted face, the best of up to three candidates by how well each lines the
+    print up with the photo (_alignment):
+
+      the ECC homography      the whole printed pattern, one plane: best for a flat face
+      a marker spline         a homography plus a thin-plate spline through the marker corners: with a
+                              marker in every cell they're dense enough to follow a bow
+      bending (if bent)       patches aligned with ECC and a spline through them, starting from the
+                              better of the two
+
+    Also adds P, Q: sheet and photo points the chosen warp agrees with. label: the face of each pixel
+    from a first pass of assign(); with it, each face is fitted to only its own pixels, starting from
+    the first pass's ECC homography."""
     g = gray(photo)
     for f, fit in fits.items():
         H_markers = fit.setdefault("H_markers", fit["H"])
@@ -363,15 +372,18 @@ def refine(photo, markers, layout, fits, sheet_print, ecc=True, bent=True, marke
         if ecc:
             seeds = np.array([layout.markers[i].mean(0) for i in fit["ids"]])
             H, cc = align_face(g, sheet_print, layout, f, H, seeds=seeds, allowed=owned)
-        warp, (P, Q) = dict(H=H, grid=None), _grid_points(layout.faces[f], H)
-        bowed = len(fit["ids"]) >= 6 and np.median(np.linalg.norm(project(H_markers, Pm) - Qm, axis=1)) > 1.0
-        if bowed:
-            warp, P, Q = fit_warp(Pm, Qm, marker_smoothing), Pm, Qm
-        if bent and (cc is not None or bowed):
-            b = bend(g, sheet_print, layout, f, warp, extra=(Pm, Qm) if bowed else None, allowed=owned)
+        candidates = [(dict(H=H, grid=None),) + _grid_points(layout.faces[f], H)]
+        if len(fit["ids"]) >= 4:
+            candidates.append((fit_warp(Pm, Qm, marker_smoothing), Pm, Qm))
+        scores = [_alignment(g, sheet_print, layout, f, c[0], owned) for c in candidates]
+        if bent and cc is not None:
+            b = bend(g, sheet_print, layout, f, candidates[int(np.argmax(scores))][0], allowed=owned)
             if b is not None:
-                warp, P, Q = b
-        fit.update(H=warp["H"], H_ecc=H, warp=warp, P=P, Q=Q, ecc=cc, bowed=bool(bowed))
+                candidates.append(b)
+                scores.append(_alignment(g, sheet_print, layout, f, b[0], owned))
+        k = int(np.argmax(scores))
+        warp, P, Q = candidates[k]
+        fit.update(H=warp["H"], H_ecc=H, warp=warp, P=P, Q=Q, ecc=cc, chosen=("ecc", "markers", "patches")[k])
     return fits
 
 
@@ -491,7 +503,7 @@ def recover(photo, layout, sheet_print=None, ecc=True, bent=True, min_markers=1,
     passes: with 2, the faces are fitted, the pixels shared out among them, and then each face is
     fitted again to only the pixels it won. Where layers overlap (a flat crane), the first fit can be
     pulled by paper on top that looks enough like the face's own print."""
-    sheet_print = Print(render(layout, 20), layout.sheet_mm) if sheet_print is None else sheet_print
+    sheet_print = sheet_print_of(layout) if sheet_print is None else sheet_print
     markers = detect(photo, layout)
     fits = {f: v for f, v in fit_homographies(markers, layout).items() if len(v["ids"]) >= min_markers}
     label = None
@@ -557,12 +569,11 @@ def decode_color(photo, layout, A, mask, smooth_px=7):
     ch = np.stack([cv2.boxFilter(np.where(light, ch[..., i], 0).astype(np.float32), -1, k, normalize=False) for i in (0, 1)], -1)
     uv = (ch / np.maximum(w, 1)[..., None] - A[:, 2]) @ np.linalg.inv(A[:, :2]).T / layout.color_code
     ok = mask & (w >= 0.3 * smooth_px ** 2) & (np.abs(uv) <= 1.05).all(-1)
-    return np.where(ok[..., None], (uv + 1) / 2 * layout.sheet_mm, np.nan)
+    return np.where(ok[..., None], (uv + 1) / 2 * [layout.width_mm, layout.height_mm], np.nan)
 
 
 def _face_raster(layout, px_mm=2):
-    R = int(round(layout.sheet_mm * px_mm))
-    out = np.full((R, R), -1, np.int32)
+    out = np.full((int(round(layout.height_mm * px_mm)), int(round(layout.width_mm * px_mm))), -1, np.int32)
     for f, P in enumerate(layout.faces):
         cv2.fillPoly(out, [np.round((P * px_mm - 0.5) * 16).astype(np.int32)], f, cv2.LINE_8, 4)
     return out, px_mm
@@ -589,7 +600,7 @@ def seed_from_color(photo, result, layout, sheet_print, min_px=120, min_cc=0.7, 
         decoded = decode_color(photo, layout, A, unclaimed & printed_texture(photo), smooth_px)
         rows, cols = np.nonzero(np.isfinite(decoded[..., 0]))
         xy = decoded[rows, cols]
-        ri = np.clip(np.floor(xy * rpx).astype(int), 0, raster.shape[0] - 1)
+        ri = np.clip(np.floor(xy * rpx).astype(int), 0, [raster.shape[1] - 1, raster.shape[0] - 1])
         face = raster[ri[:, 1], ri[:, 0]]
         new = []
         for f in np.unique(face[face >= 0]):

@@ -6,15 +6,19 @@ lands in the photo. Fold the print the same way, look from the same spot, and th
 as if the paper weren't there.
 
   project_picture()   the sheet to print, with bleed past each visible area's edge
+  merge_prints()      one print from several viewpoints, a picture each
+  number_sheets()     each sheet's number on its back, to match picture units to calibration units
   predicted_view()    the photo repainted from that sheet: what you should see
+  fill_seams()        give the thin unassigned seams to the nearest face (for renders)
+  assembly_guide()    the photo with each face labeled by its sheet's number
   compare_folds()     how much two folds of the same sheet differ, seen from one spot
-  save_print()        an A4 PDF with a cut line and scale bar
+  save_print()        a US Letter PDF, each sheet centered in a cut line
 """
 import cv2
 import numpy as np
 
 from layout import inside
-from recover import apply_warp, gray
+from recover import apply_warp
 
 
 def test_picture(size=(900, 1200)):
@@ -37,53 +41,42 @@ def test_picture(size=(900, 1200)):
 
 
 def picture_frame(picture, result, fit="cover", margin=0.0):
-    """Where the picture sits in the photo: upright, centered on the recovered paper's bounding box.
-    "cover" fills the box (cropping the picture), "contain" shows all of it. Returns (left, top, photo
+    """Where the picture sits in the photo: upright, centered on the recovered paper, sized to its
+    extent (ignoring its outer 5% each way). "cover" fills that box (cropping the picture), "contain" shows all of it. Returns (left, top, photo
     pixels per picture pixel)."""
     rows, cols = np.nonzero(result["label"] >= 0)
     if not len(rows):
         raise ValueError("no paper was recovered in the photo")
-    lo, hi = np.array([cols.min(), rows.min()], float), np.array([cols.max(), rows.max()], float)
-    pad = margin * (hi - lo)
-    lo, hi = lo - pad, hi + pad
+    # Centered on where the paper is (its centroid), sized to the box holding the middle 90% of it
+    # each way, so a long thin flap (a crane's wing) doesn't pull the picture off the main body.
+    xy = np.c_[cols, rows].astype(float)
+    c = xy.mean(0)
+    half = np.maximum(c - np.percentile(xy, 5, axis=0), np.percentile(xy, 95, axis=0) - c) * (1 + margin)
     ph, pw = picture.shape[:2]
-    scale = (max if fit == "cover" else min)((hi[0] - lo[0]) / pw, (hi[1] - lo[1]) / ph)
-    c = (lo + hi) / 2
+    scale = (max if fit == "cover" else min)(2 * half[0] / pw, 2 * half[1] / ph)
     return c[0] - pw * scale / 2, c[1] - ph * scale / 2, scale
 
 
-def white_levels(photo, result, layout, sheet_print, percentile=90):
-    """How bright white paper is on each face in the photo. Faces turned away from the light are
-    darker, and print can only darken paper, so equalizing means darkening the brighter faces."""
-    g = gray(photo)
-    out = {}
-    for f in result["faces"]:
-        m = result["label"] == f
-        if m.sum() < 50:
-            continue
-        pred = sheet_print.sample(result["sheet_mm"][m])
-        white = g[m][np.nan_to_num(pred, nan=0) > 0.9]
-        if len(white) >= 20:
-            out[f] = float(np.percentile(white, percentile))
-    return out
-
-
-def project_picture(picture, result, layout, frame=None, dpi=300, bleed_mm=3.0, levels=None, min_piece_mm2=2.0):
+def project_picture(picture, result, layout, frame=None, dpi=300, bleed_mm=3.0, min_piece_mm2=2.0):
     """The sheet to print. Every sheet point visible in the photo gets the picture's color where it
-    lands; paper within bleed_mm of a visible area gets its nearest visible face's color too (from
-    that face's map, extended), so a fold that's a little off shows color, not white. levels: white
-    levels per face (white_levels()) to even out lighting. Returns (sheet (R, R, 3), printed (R, R),
-    visible (R, R) the face each visible sheet point shows or -1, frame)."""
+    lands; the rest of a visible face within bleed_mm of where it's seen gets its color too (from that
+    face's map, extended), so a fold that's a little off shows color, not white. Color never leaves a
+    face's own polygon (bleed_mm=0: only what the photo shows). Colors are the
+    picture's as they are: no compensation for each face's lighting. Returns (sheet: the layout's canvas, every
+    sheet's front and back, at dpi (H, W, 3); printed; visible: the face each visible canvas point shows
+    or -1; frame). save_print lays it out on pages to print."""
     frame = picture_frame(picture, result) if frame is None else frame
     left, top, scale = frame
-    R = int(round(layout.sheet_mm / 25.4 * dpi))
-    mm = (np.arange(R) + 0.5) * layout.sheet_mm / R
+    side = int(round(layout.sheet_mm * dpi / 25.4))            # pixels across one side of one sheet
+    px_mm = side / layout.sheet_mm
+    R, Rw = side * layout.sheets, 2 * side
+    mm = (np.arange(max(R, Rw)) + 0.5) / px_mm
     Hh, Ww = result["label"].shape
-    visible = np.full((R, R), -1, np.int32)
+    visible = np.full((R, Rw), -1, np.int32)
     for f, fit in result["faces"].items():
         poly = layout.faces[f]
-        lo, hi = np.floor(poly.min(0) / layout.sheet_mm * R).astype(int), np.ceil(poly.max(0) / layout.sheet_mm * R).astype(int)
-        xs, ys = np.arange(max(lo[0], 0), min(hi[0] + 1, R)), np.arange(max(lo[1], 0), min(hi[1] + 1, R))
+        lo, hi = np.floor(poly.min(0) * px_mm).astype(int), np.ceil(poly.max(0) * px_mm).astype(int)
+        xs, ys = np.arange(max(lo[0], 0), min(hi[0] + 1, Rw)), np.arange(max(lo[1], 0), min(hi[1] + 1, R))
         if not len(xs) or not len(ys):
             continue
         xx, yy = np.meshgrid(xs, ys)
@@ -96,36 +89,38 @@ def project_picture(picture, result, layout, frame=None, dpi=300, bleed_mm=3.0, 
         idx = np.flatnonzero(on)[seen]
         visible[yy.ravel()[idx], xx.ravel()[idx]] = f
     if min_piece_mm2:
-        px_mm2 = (layout.sheet_mm / R) ** 2
+        px_mm2 = 1 / px_mm ** 2
         for f in np.unique(visible[visible >= 0]):
             n, comp, st, _ = cv2.connectedComponentsWithStats((visible == f).astype(np.uint8), connectivity=8)
             small = np.flatnonzero(st[:, cv2.CC_STAT_AREA] * px_mm2 < min_piece_mm2)
             small = small[small > 0]
             if len(small):
                 visible[np.isin(comp, small)] = -1
-    # Bleed: paper near a visible area takes the nearest visible face.
+    # Bleed: the rest of a visible face, within bleed_mm of where it's seen, takes its color too. Only
+    # inside that face's own polygon: never across a crease or a cut line, onto a tab, or off the sheet.
     face = visible.copy()
-    if bleed_mm > 0 and (visible >= 0).any():
-        dist, nearest = cv2.distanceTransformWithLabels((visible < 0).astype(np.uint8), cv2.DIST_L2, 5,
-                                                        labelType=cv2.DIST_LABEL_PIXEL)
-        values = np.zeros(nearest.max() + 1, np.int32)
-        values[nearest[visible >= 0]] = visible[visible >= 0]
-        grow = (visible < 0) & (dist <= bleed_mm / layout.sheet_mm * R)
-        face[grow] = values[nearest[grow]]
-    mx, my = np.full((R, R), -1, np.float32), np.full((R, R), -1, np.float32)
-    shade = np.ones((R, R), np.float32)
-    low = min(levels.values()) if levels else None
+    if bleed_mm > 0:
+        for f in np.unique(visible[visible >= 0]):
+            poly = layout.faces[f]
+            lo = np.maximum(np.floor(poly.min(0) * px_mm).astype(int) - 1, 0)
+            hi = np.minimum(np.ceil(poly.max(0) * px_mm).astype(int) + 2, [Rw, R])
+            own = np.zeros((hi[1] - lo[1], hi[0] - lo[0]), np.uint8)
+            pts = np.round((poly * px_mm - 0.5 - lo) * 16).astype(np.int32)
+            cv2.fillPoly(own, [pts], 1, cv2.LINE_8, 4)
+            box = face[lo[1]:hi[1], lo[0]:hi[0]]
+            seen = visible[lo[1]:hi[1], lo[0]:hi[0]] == f
+            dist = cv2.distanceTransform((~seen).astype(np.uint8), cv2.DIST_L2, 5)
+            box[(own > 0) & (box < 0) & (dist <= bleed_mm * px_mm)] = f
+    mx, my = np.full((R, Rw), -1, np.float32), np.full((R, Rw), -1, np.float32)
     for f in np.unique(face[face >= 0]):
         rows, cols = np.nonzero(face == f)
         q = apply_warp(result["faces"][f]["warp"], np.c_[mm[cols], mm[rows]])
         mx[rows, cols] = (q[:, 0] - left) / scale - 0.5
         my[rows, cols] = (q[:, 1] - top) / scale - 0.5
-        if levels and f in levels:
-            shade[rows, cols] = low / levels[f]
     colors = cv2.remap(picture.astype(np.float32), mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    sheet = np.ones((R, R, 3), np.float32)
+    sheet = np.ones((R, Rw, 3), np.float32)
     printed = face >= 0
-    sheet[printed] = np.clip(colors[printed] * shade[printed][:, None], 0, 1)
+    sheet[printed] = np.clip(colors[printed], 0, 1)
     return sheet, printed, visible, frame
 
 
@@ -140,21 +135,123 @@ def placed_picture(picture, frame, shape):
     return np.clip(img, 0, 1), (mx >= 0) & (my >= 0) & (mx <= pw - 1) & (my <= ph - 1)
 
 
-def predicted_view(photo, sheet, result, layout, levels=None):
+def predicted_view(photo, sheet, result, layout):
     """The photo with its recovered paper repainted from the printed sheet, folded by the recovered
-    map: what you should see from the camera's spot. levels: white levels per face, to keep each
-    face's lighting, as real paper would."""
+    map: where the picture lands seen from the camera's spot (flat colors, the photo's lighting left
+    out)."""
     out = photo.copy()
-    s = sheet.shape[0] / layout.sheet_mm
+    s = sheet.shape[0] / layout.height_mm
     m = result["label"] >= 0
-    xy = result["sheet_mm"][m] * s - 0.5
-    painted = cv2.remap(sheet.astype(np.float32), xy[:, :1].astype(np.float32), xy[:, 1:].astype(np.float32), cv2.INTER_LINEAR,
-                        borderMode=cv2.BORDER_REPLICATE)[:, 0]
-    if levels:
-        lv = np.array([levels.get(f, 1.0) for f in result["label"][m]])
-        painted = painted * lv[:, None]
+    xy = np.where(m[..., None], result["sheet_mm"] * s - 0.5, -1).astype(np.float32)   # the photo's grid (remap's
+    painted = cv2.remap(sheet.astype(np.float32), xy[..., 0], xy[..., 1], cv2.INTER_LINEAR,  # size limit is per side)
+                        borderMode=cv2.BORDER_REPLICATE)[m]
     out[m] = painted
     return np.clip(out, 0, 1)
+
+
+def fill_seams(photo, result, max_px=15, paper_level=0.45):
+    """The result with the thin unassigned paper between faces (seams, a face's ragged edge) given to
+    the nearest face, its map extended there: what the print's bleed covers on real paper. Paper is
+    told from background by brightness (paper_level), so this suits a dark background; on a light one
+    it still only reaches max_px from a mapped face. For renders, not for the print."""
+    label = result["label"].copy()
+    paper = cv2.morphologyEx((photo.mean(-1) > paper_level).astype(np.uint8), cv2.MORPH_CLOSE,
+                             np.ones((9, 9), np.uint8)) > 0
+    if not (label >= 0).any():
+        return result
+    dist, nearest = cv2.distanceTransformWithLabels((label < 0).astype(np.uint8), cv2.DIST_L2, 5,
+                                                    labelType=cv2.DIST_LABEL_PIXEL)
+    values = np.zeros(nearest.max() + 1, np.int64)
+    values[nearest[label >= 0]] = label[label >= 0]
+    fill = (label < 0) & paper & (dist <= max_px)
+    label[fill] = values[nearest[fill]]
+    sheet_mm = result["sheet_mm"].copy()
+    for f in np.unique(label[fill]):
+        r, c = np.nonzero(fill & (label == f))
+        rr, cc = np.nonzero(result["label"] == f)
+        if len(rr) < 4:
+            continue
+        k = np.linspace(0, len(rr) - 1, min(len(rr), 4000)).astype(int)
+        H, _ = cv2.findHomography(np.c_[cc[k], rr[k]].astype(np.float32), result["sheet_mm"][rr[k], cc[k]].astype(np.float32))
+        if H is not None:
+            sheet_mm[r, c] = cv2.perspectiveTransform(np.c_[c, r].astype(np.float32).reshape(-1, 1, 2), H).reshape(-1, 2)
+    return dict(result, label=label, sheet_mm=sheet_mm)
+
+
+def merge_prints(projections, results):
+    """One print from several viewpoints' project_picture outputs (a picture per photo of the same
+    folded model). Each canvas pixel comes from the view that prints it; where two do (a face seen
+    from both, or one's bleed over the other's face), from the view that sees its own face there, then
+    the view whose photo shows that face larger. Returns (sheet, owner: the view index per canvas
+    pixel, -1 for unprinted)."""
+    owner = np.full(projections[0][1].shape, -1, np.int16)
+    best = np.full(owner.shape, -1.0)
+    for k, ((_, printed, visible, _), res) in enumerate(zip(projections, results)):
+        lut = np.zeros(int(max(visible.max(), max(res["faces"], default=-1))) + 2)   # face + 1 -> px in photo
+        for f in res["faces"]:
+            lut[f + 1] = (res["label"] == f).sum()
+        score = np.where(visible >= 0, 1e12, 0) + lut[visible + 1]
+        win = printed & (score > best)
+        owner[win], best[win] = k, score[win]
+    sheet = np.ones_like(projections[0][0])
+    for k, (s, *_rest) in enumerate(projections):
+        sheet[owner == k] = s[owner == k]
+    return sheet, owner
+
+
+def number_sheets(sheet, printed, layout, shade=0.55):
+    """Each sheet's number, large and gray, on its back (the inside of most models), away from
+    anything printed there, so the picture units can be matched to the calibration units."""
+    side = sheet.shape[1] // 2
+    for j in range(layout.sheets):
+        tile = sheet[j * side:(j + 1) * side, side:]
+        keep = printed[j * side:(j + 1) * side, side:]
+        mark = np.full(tile.shape, 255, np.uint8)
+        text, scale = str(j + 1), side / 220
+        (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, int(scale * 3))
+        g = int(255 * shade)
+        cv2.putText(mark, text, ((side - tw) // 2, (side + th) // 2), cv2.FONT_HERSHEY_SIMPLEX, scale, (g, g, g),
+                    int(scale * 3), cv2.LINE_AA)
+        tile[~keep] = mark[~keep] / 255.0
+    return sheet
+
+
+def fold_lines(sheet, printed, layout, shade=0.6, width_mm=0.3):
+    """Every face's outline (the creases and the cut line), thin and gray, wherever nothing is printed:
+    the lines to cut, score and fold the picture print by. Off the picture, so they never show in it."""
+    px_mm = sheet.shape[1] / 2 / layout.sheet_mm
+    lines = np.zeros(sheet.shape[:2], np.uint8)
+    shift = 4
+    to_px = lambda q: np.round((np.asarray(q) * px_mm - 0.5) * (1 << shift)).astype(np.int32)
+    tab = np.zeros(sheet.shape[:2], np.uint8)
+    for t in layout.tabs:                         # glue tabs: light gray, as on the calibration sheet
+        cv2.fillPoly(tab, [to_px(t)], 1, cv2.LINE_8, shift)
+    fill = (tab > 0) & ~printed
+    sheet[fill] = np.minimum(sheet[fill], 0.88)
+    for f in list(layout.faces) + list(layout.tabs):
+        cv2.polylines(lines, [to_px(f)], True, 1, max(1, round(width_mm * px_mm)), cv2.LINE_AA, shift)
+    draw = (lines > 0) & ~printed
+    sheet[draw] = np.minimum(sheet[draw], shade)
+    return sheet
+
+
+def assembly_guide(photo, result, layout, min_px=500):
+    """The photo with each recovered face labeled by its sheet's number: where each picture unit goes."""
+    out = (np.clip(photo, 0, 1) * 255).astype(np.uint8).copy()
+    lw = max(2, round(max(photo.shape[:2]) / 1000))
+    for f in result["faces"]:
+        m = (result["label"] == f).astype(np.uint8)
+        if m.sum() < min_px:
+            continue
+        d = cv2.distanceTransform(m, cv2.DIST_L2, 5)
+        r, c = np.unravel_index(d.argmax(), d.shape)
+        text = str(layout.sheet_of(f) + 1)
+        scale = float(np.clip(d.max() / 30, 0.8, 3.0)) * lw / 3
+        (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, lw * 2)
+        org = (int(c - tw // 2), int(r + th // 2))
+        cv2.putText(out, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), lw * 2 + 6, cv2.LINE_AA)
+        cv2.putText(out, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (220, 30, 30), lw * 2, cv2.LINE_AA)
+    return out.astype(np.float32) / 255
 
 
 def compare_folds(result_a, result_b, layout, step_mm=1.0, remove_camera=False):
@@ -163,9 +260,7 @@ def compare_folds(result_a, result_b, layout, step_mm=1.0, remove_camera=False):
     fold puts it. remove_camera: first take out the best single homography between the two, which
     absorbs a small camera shift between the photos (and also any shift of the whole model).
     Returns dict(per_face {face: (median, 90th percentile, points)}, median, p90, max, error)."""
-    n = int(round(layout.sheet_mm / step_mm))
-    u = (np.arange(n) + 0.5) * step_mm
-    xx, yy = np.meshgrid(u, u)
+    xx, yy = np.meshgrid(np.arange(0.5, layout.width_mm, step_mm), np.arange(0.5, layout.height_mm, step_mm))
     P = np.c_[xx.ravel(), yy.ravel()]
     A, B, faces = [], [], []
     for f in set(result_a["faces"]) & set(result_b["faces"]):
@@ -195,34 +290,8 @@ def _seen(result, q, f):
     return out
 
 
-def save_print(sheet, path, sheet_mm, dpi=300, page_mm=(210, 297), top_mm=10, note=None):
-    """An A4 PDF of the sheet at actual size. The sheet stays clean inside a black cut line and the
-    rest of the page is hatched, to throw away. Print at 100%."""
-    from PIL import Image, ImageDraw, ImageFont
-    px = lambda m: round(m / 25.4 * dpi)
-    W, H = px(page_mm[0]), px(page_mm[1])
-    R = px(sheet_mm)
-    img = Image.fromarray((np.clip(sheet, 0, 1) * 255).astype(np.uint8)).resize((R, R), Image.LANCZOS)
-    page = Image.new("RGB", (W, H), "white")
-    draw = ImageDraw.Draw(page)
-    for d in range(-H, W, px(6)):
-        draw.line([d, H, d + H, 0], fill=(200, 200, 200), width=2)
-    x0, y0 = (W - R) // 2, px(top_mm)
-    page.paste(img, (x0, y0))
-    draw.rectangle([x0 - 3, y0 - 3, x0 + R + 2, y0 + R + 2], outline=(0, 0, 0), width=3)
-    bx, by = x0, y0 + R + px(10)
-    extra = f"\n{note}" if note else ""
-    draw.rectangle([bx - px(3), by - px(4), bx + px(125), by + px(15 + 4.6 * extra.count("\n"))], fill="white",
-                   outline=(120, 120, 120))
-    draw.line([bx, by, bx + px(100), by], fill=0, width=3)
-    for x in (bx, bx + px(100)):
-        draw.line([x, by - 12, x, by + 12], fill=0, width=3)
-    try:
-        font = ImageFont.load_default(size=px(3))
-    except TypeError:
-        font = None
-    draw.text((bx, by + px(3)), f"This bar is 100 mm: print at 100%, not fit to page.\n"
-                                f"Cut along the black line. Keep the {sheet_mm:g} mm square, "
-                                f"throw away the hatched paper.{extra}", fill=0, font=font, spacing=px(1.5))
-    page.save(path, resolution=dpi)
-    return page
+def save_print(sheet, path, layout, dpi=300):
+    """The sheet to print (project_picture's canvas) as a US Letter PDF, every sheet's front and back
+    (layout.print_pages). Print at 100%, double-sided, flipping on the long edge."""
+    from layout import print_pages
+    return print_pages(sheet, layout, path, dpi)

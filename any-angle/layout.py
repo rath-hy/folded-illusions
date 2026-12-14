@@ -23,6 +23,13 @@ compare the two, and to run this folder's code on photos of that board.
 
 Coordinates: millimeters on the printed side of the sheet as you look at it lying flat, x to the
 right and y down from the top-left corner.
+
+Every layout covers both sides of every sheet, drawn as one canvas: a row per sheet, its front on the
+left and its back on the right as seen from the back. Sheet j's front is x in [0, S], y in [jS, (j+1)S];
+the paper at front point (x, y) is at (2S - x, y) on the back. Each side of a face is its own face:
+faces[:N] are the fronts of all sheets, and faces[f + N] is the back of face f, with its own markers
+printed the right way round (a mirrored marker wouldn't read). Printing a side nobody sees costs nothing,
+and it keeps every model the same.
 """
 import json
 from dataclasses import dataclass, field
@@ -31,6 +38,7 @@ import cv2
 import numpy as np
 
 SHEET_MM = 200.0
+LETTER_MM = (215.9, 279.4)   # US Letter, 8.5 x 11 in
 MARKER_RATIO = 0.75          # marker side / cell side, as in fold-map's board
 
 
@@ -57,14 +65,37 @@ def grid_faces(n, sheet_mm=SHEET_MM):
             for r in range(n) for c in range(n)]
 
 
+def _fold_mm(cp, sheet_mm, printed_side):
+    """A crease pattern's vertices in printed-sheet millimeters (see fold_faces)."""
+    V = np.array(cp["vertices_coords"], float)
+    lo, hi = V.min(0), V.max(0)
+    t = (V - lo) / (hi - lo).max()
+    return np.c_[(1 - t[:, 0]) if printed_side == 2 else t[:, 0], t[:, 1]] * sheet_mm
+
+
+def fold_tabs(cp_path, sheet_mm=SHEET_MM, printed_side=2, width_mm=8.0):
+    """Glue tabs, in the same millimeters as fold_faces: a trapezoid width_mm wide with 45-degree ends
+    on the outer side of each edge listed in the crease pattern's "any-angle:glue_tabs" (vertex pairs).
+    None listed: no tabs."""
+    cp = json.load(open(cp_path))
+    mm = _fold_mm(cp, sheet_mm, printed_side)
+    tabs = []
+    for i, j in cp.get("any-angle:glue_tabs", []):
+        face = next(f for f in cp["faces_vertices"] if i in f and j in f)
+        p, q = mm[i], mm[j]
+        u = (q - p) / np.linalg.norm(q - p)
+        n = np.array([-u[1], u[0]])
+        if n @ (mm[face].mean(0) - p) > 0:          # point away from the face
+            n = -n
+        tabs.append(clockwise(np.array([p, q, q + width_mm * (n - u), p + width_mm * (n + u)])))
+    return tabs
+
+
 def fold_faces(cp_path, sheet_mm=SHEET_MM, printed_side=2):
     """The faces of a crease pattern from Flat-Folder (a .fold file), in printed-sheet millimeters.
     Side 1 is the side Flat-Folder draws; side 2 is the sheet turned over left to right."""
     cp = json.load(open(cp_path))
-    V = np.array(cp["vertices_coords"], float)
-    lo, hi = V.min(0), V.max(0)
-    t = (V - lo) / (hi - lo).max()
-    mm = np.c_[(1 - t[:, 0]) if printed_side == 2 else t[:, 0], t[:, 1]] * sheet_mm
+    mm = _fold_mm(cp, sheet_mm, printed_side)
     faces = [clockwise(mm[f]) for f in cp["faces_vertices"]]
     for k, f in enumerate(faces):
         if not convex(f):
@@ -290,13 +321,52 @@ def clockwise_quad(q):
 
 
 # ---------------------------------------------------------------------------------------------------
+# Marker dictionaries
+
+def aruco_dictionary(name):
+    """An OpenCV predefined dictionary ("4X4_1000"), or "4X4_EXT": every face of a modular model needs
+    thousands of markers, more than any predefined dictionary has (see _extended_4x4)."""
+    if name == "4X4_EXT":
+        return _extended_4x4()
+    return cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, "DICT_" + name))
+
+
+_EXT = None
+
+
+def _extended_4x4():
+    """Every 4x4 code with an even number of black bits, one per rotation, leaving out codes equal to
+    one of their own rotations and codes with fewer than 4 black or white bits (they look like blank
+    paper or a black square). Two even codes differ in at least 2 bits, in any rotation, so a single
+    misread bit is rejected and never read as another marker, the same guarantee DICT_4X4_1000 gives
+    (its minimum distance is also 2, with no error correction). Deterministic: code order is shuffled
+    with a fixed seed so neighboring numbers don't look alike."""
+    global _EXT
+    if _EXT is None:
+        bits = lambda c: ((c >> np.arange(16)[::-1]) & 1).reshape(4, 4).astype(np.uint8)
+        w = 1 << np.arange(16)[::-1]
+        chosen, seen = [], set()
+        for c in np.random.default_rng(0).permutation(1 << 16):
+            c = int(c)
+            if c in seen or bin(c).count("1") % 2 or not 4 <= bin(c).count("1") <= 12:
+                continue
+            b = bits(c)
+            orbit = [int(np.rot90(b, k).reshape(-1) @ w) for k in range(4)]
+            seen.update(orbit)
+            if len(set(orbit)) == 4:
+                chosen.append(b)
+        _EXT = cv2.aruco.Dictionary(np.concatenate([cv2.aruco.Dictionary.getByteListFromBits(b) for b in chosen]), 4, 0)
+    return _EXT
+
+
+# ---------------------------------------------------------------------------------------------------
 # Layouts
 
 
 @dataclass
 class Layout:
     sheet_mm: float
-    dictionary: str                 # an OpenCV predefined dictionary, e.g. "4X4_1000"
+    dictionary: str                 # "4X4_EXT" (aruco_dictionary) or an OpenCV predefined one, e.g. "4X4_1000"
     faces: list                     # polygons (k, 2) in mm
     cells: list                     # dict(quad mm, kind "marker" | "speckle" | "black" (charuco_layout), id, face)
     cell_mm: list                   # per face, its cell size (None if it has no cells)
@@ -305,7 +375,9 @@ class Layout:
     color_code: float = 0.0         # strength of the u/v color code on white paper (0: plain white)
     speckle_mm: float = 1.2
     seed: int = 0                   # of the speckle
-    markers: dict = field(init=False)       # id -> (4, 2) marker corners in mm
+    sheets: int = 1                 # sheet j is row j of the canvas: front | back
+    tabs: list = field(default_factory=list)   # glue tabs (k, 2) in canvas mm, fronts and backs: drawn, not tiled
+    markers: dict = field(init=False)      # id -> (4, 2) marker corners in mm
     marker_face: dict = field(init=False)   # id -> face
 
     def __post_init__(self):
@@ -317,8 +389,30 @@ class Layout:
                 self.marker_face[c["id"]] = c["face"]
 
     @property
+    def width_mm(self):
+        """The canvas: each sheet's front and back side by side."""
+        return 2 * self.sheet_mm
+
+    @property
+    def height_mm(self):
+        return self.sheets * self.sheet_mm
+
+    @property
+    def n_front(self):
+        """N: faces[:N] are fronts, faces[f + N] the back of face f."""
+        return len(self.faces) // 2
+
+    def sheet_of(self, f):
+        return int(self.faces[f][:, 1].mean() // self.sheet_mm)
+
+    def to_back(self, xy):
+        """Front canvas points to where the same paper is on the back (and back to front)."""
+        xy = np.asarray(xy, float)
+        return np.stack([2 * self.sheet_mm - xy[..., 0], xy[..., 1]], -1)
+
+    @property
     def aruco(self):
-        return cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, "DICT_" + self.dictionary))
+        return aruco_dictionary(self.dictionary)
 
     @property
     def bits(self):
@@ -338,7 +432,8 @@ class Layout:
                     cells=[dict(quad=np.asarray(c["quad"]).tolist(), kind=c["kind"], id=c["id"], face=c["face"])
                            for c in self.cells],
                     cell_mm=self.cell_mm,
-                    color_code=self.color_code, speckle_mm=self.speckle_mm, seed=self.seed)
+                    color_code=self.color_code, speckle_mm=self.speckle_mm, seed=self.seed, sheets=self.sheets,
+                    tabs=[np.asarray(t).tolist() for t in self.tabs])
         with open(path, "w") as f:
             json.dump(data, f)
 
@@ -349,29 +444,41 @@ class Layout:
                       cells=[dict(quad=np.array(c["quad"]), kind=c["kind"], id=c["id"], face=c["face"]) for c in d["cells"]],
                       cell_mm=d["cell_mm"],
                       crease_lines=d["crease_lines"], marker_ratio=d["marker_ratio"],
-                      color_code=d.get("color_code", 0.0), speckle_mm=d.get("speckle_mm", 1.2), seed=d.get("seed", 0))
+                      color_code=d.get("color_code", 0.0), speckle_mm=d.get("speckle_mm", 1.2), seed=d.get("seed", 0),
+                      sheets=d.get("sheets", 1), tabs=[np.array(t) for t in d.get("tabs", [])])
 
 
-def face_layout(faces, rules=TilingRules(), dictionary="4X4_1000", use=None, sheet_mm=SHEET_MM, color_code=0.0):
-    """A grid of cells in every face. use: the faces to put markers on (default all), for instance the
-    ones a fold leaves visible, to save marker numbers. color_code: tint white paper with the u/v color
-    code at this strength (0.35 is a good value; see code_tint)."""
-    use = range(len(faces)) if use is None else use
-    cells, cell_mm, next_id = [], [None] * len(faces), 0
-    for f in use:
-        t = tile_face(faces[f], rules)
+def face_layout(faces, rules=TilingRules(), dictionary="4X4_EXT", sheet_mm=SHEET_MM, color_code=0.0, tabs=()):
+    """A grid of cells in every face, on both sides of every sheet: nothing assumes which faces or
+    sides will show. faces: the polygons of one sheet, or a list of such lists, one per sheet (a
+    modular model), each in that sheet's own mm. color_code: tint white paper with the u/v color code
+    at this strength (0.35 is a good value; see code_tint). tabs: glue tabs (fold_tabs) on every sheet,
+    drawn on both sides but given no cells."""
+    per_sheet = list(faces) if np.asarray(faces[0][0]).ndim == 2 else [faces]   # a list per sheet, or one sheet's
+    fronts = [np.asarray(f, float) + [0, j * sheet_mm] for j, fs in enumerate(per_sheet) for f in fs]
+    all_faces = [clockwise(f) for f in fronts] + [clockwise(np.c_[2 * sheet_mm - f[:, 0], f[:, 1]]) for f in fronts]
+    tab_fronts = [np.asarray(t, float) + [0, j * sheet_mm] for j in range(len(per_sheet)) for t in tabs]
+    all_tabs = tab_fronts + [np.c_[2 * sheet_mm - t[:, 0], t[:, 1]] for t in tab_fronts]
+    cells, cell_mm, next_id, tiled = [], [None] * len(all_faces), 0, {}
+    for f, poly in enumerate(all_faces):
+        # Tile in the sheet's own mm, once per distinct face (modular models repeat one unit).
+        shift = np.array([0, sheet_mm * (np.mean(poly[:, 1]) // sheet_mm)])
+        key = np.round(poly - shift, 6).tobytes()
+        if key not in tiled:
+            tiled[key] = tile_face(poly - shift, rules)
+        t = tiled[key]
         cell_mm[f] = t["cell_mm"]
         for c in t["cells"]:
             cid = -1
             if c["kind"] == "marker":
                 cid, next_id = next_id, next_id + 1
-            cells.append(dict(quad=c["quad"], kind=c["kind"], id=cid, face=f))
-    layout = Layout(sheet_mm=sheet_mm, dictionary=dictionary, faces=[clockwise(f) for f in faces], cells=cells,
-                    cell_mm=cell_mm, color_code=color_code, speckle_mm=rules.speckle_mm)
+            cells.append(dict(quad=c["quad"] + shift, kind=c["kind"], id=cid, face=f))
+    layout = Layout(sheet_mm=sheet_mm, dictionary=dictionary, faces=all_faces, cells=cells, cell_mm=cell_mm,
+                    color_code=color_code, speckle_mm=rules.speckle_mm, sheets=len(per_sheet), tabs=all_tabs)
     size = len(layout.aruco.bytesList)
     if next_id > size:
-        raise ValueError(f"{next_id} markers, but the {dictionary} dictionary has {size}: raise min_cell_mm, "
-                         "put markers only on the faces that show (use=...), or use a bigger dictionary")
+        raise ValueError(f"{next_id} markers, but the {dictionary} dictionary has {size}: raise min_cell_mm "
+                         "or use a bigger dictionary")
     return layout
 
 
@@ -384,6 +491,7 @@ def charuco_layout(faces=None, squares=44, sheet_mm=SHEET_MM, marker_ratio=MARKE
     img = board.generateImage((squares * 20, squares * 20), marginSize=0, borderBits=1)
     faces = [np.array([[0, 0], [sheet_mm, 0], [sheet_mm, sheet_mm], [0, sheet_mm]], float)] if faces is None else faces
     faces = [clockwise(f) for f in faces]
+    backs = [clockwise(np.c_[2 * sheet_mm - f[:, 0], f[:, 1]]) for f in faces]           # blank
 
     def face_of(P):
         for k, f in enumerate(faces):
@@ -404,8 +512,8 @@ def charuco_layout(faces=None, squares=44, sheet_mm=SHEET_MM, marker_ratio=MARKE
                 cells.append(dict(quad=quad, kind="marker", id=marker_at[(c, r)], face=face_of(quad)))
             elif img[int((r + 0.5) * 20), int((c + 0.5) * 20)] < 128:
                 cells.append(dict(quad=quad, kind="black", id=-1, face=face_of(quad)))
-    return Layout(sheet_mm=sheet_mm, dictionary=dictionary, faces=faces, cells=cells, cell_mm=[s] * len(faces),
-                  crease_lines=False, marker_ratio=marker_ratio)
+    return Layout(sheet_mm=sheet_mm, dictionary=dictionary, faces=faces + backs, cells=cells,
+                  cell_mm=[s] * len(faces) + [None] * len(faces), crease_lines=False, marker_ratio=marker_ratio)
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -413,9 +521,11 @@ def charuco_layout(faces=None, squares=44, sheet_mm=SHEET_MM, marker_ratio=MARKE
 
 
 def render(layout, px_mm=20):
-    """The printed side as a grayscale image in [0, 1], px_mm pixels per mm."""
-    R = int(round(layout.sheet_mm * px_mm))
-    img = np.full((R, R), 255, np.uint8)
+    """The canvas (both sides of every sheet) as a grayscale image in [0, 1], px_mm pixels per mm."""
+    side = int(round(layout.sheet_mm * px_mm))                 # pixels across one side of one sheet
+    R, Rw = side * layout.sheets, 2 * side
+    px_mm = side / layout.sheet_mm
+    img = np.full((R, Rw), 255, np.uint8)
     shift = 4                                     # fixed-point bits, for sub-pixel polygons
     # Pixel i covers [i, i + 1) / px_mm mm, so a point at m mm sits at pixel coordinate m * px_mm - 0.5.
     to_px = lambda q: np.round((np.asarray(q) * px_mm - 0.5) * (1 << shift)).astype(np.int32)
@@ -423,6 +533,9 @@ def render(layout, px_mm=20):
         w = max(1, int(round(0.25 * px_mm)))
         for f in layout.faces:
             cv2.polylines(img, [to_px(f)], True, 190, w, cv2.LINE_AA, shift)
+    for t in layout.tabs:                         # glue tabs: light gray, outlined
+        cv2.fillPoly(img, [to_px(t)], 225, cv2.LINE_AA, shift)
+        cv2.polylines(img, [to_px(t)], True, 150, max(1, int(round(0.25 * px_mm))), cv2.LINE_AA, shift)
     d = layout.aruco
     bits = layout.bits
     mk_px = bits * 16
@@ -433,8 +546,8 @@ def render(layout, px_mm=20):
             continue
         if c["kind"] == "speckle":
             if speckle is None:
-                speckle = speckle_field(layout, R)
-            m = np.zeros((R, R), np.uint8)
+                speckle = speckle_field(layout, R, Rw)
+            m = np.zeros((R, Rw), np.uint8)
             cv2.fillPoly(m, [to_px(c["quad"])], 1, cv2.LINE_8, shift)
             img[(m > 0) & speckle] = 0
             continue
@@ -442,7 +555,7 @@ def render(layout, px_mm=20):
             continue
         corners = layout.markers[c["id"]] * px_mm - 0.5
         x0, y0 = np.maximum(np.floor(corners.min(0)).astype(int) - 2, 0)
-        x1, y1 = np.minimum(np.ceil(corners.max(0)).astype(int) + 3, R)
+        x1, y1 = np.minimum(np.ceil(corners.max(0)).astype(int) + 3, [Rw, R])
         mk = cv2.aruco.generateImageMarker(d, c["id"], mk_px, borderBits=1)
         src = np.float32([[0, 0], [mk_px, 0], [mk_px, mk_px], [0, mk_px]]) - 0.5
         Hm = cv2.getPerspectiveTransform(src, np.float32(corners - [x0, y0]))
@@ -454,18 +567,18 @@ def render(layout, px_mm=20):
     return img.astype(np.float32) / 255
 
 
-def speckle_field(layout, R, base_px_mm=10):
+def speckle_field(layout, R, Rw, base_px_mm=10):
     """Random blobs about speckle_mm across, the same at any resolution: True where black. As in
     digital image correlation, every patch of it looks different, so an alignment can't settle on the
     wrong repeat of a pattern."""
-    n = int(round(layout.sheet_mm * base_px_mm))
+    shape = (int(round(layout.height_mm * base_px_mm)), int(round(layout.width_mm * base_px_mm)))
     rng = np.random.default_rng(layout.seed)
-    field_ = np.zeros((n, n), np.float32)
+    field_ = np.zeros(shape, np.float32)
     # Blobs at three sizes, so a blurred or distant view still has pattern to match.
     for k in (1.0, 2.5, 6.0):
-        f_ = cv2.GaussianBlur(rng.normal(size=(n, n)).astype(np.float32), (0, 0), k * layout.speckle_mm * base_px_mm / 2.5)
+        f_ = cv2.GaussianBlur(rng.normal(size=shape).astype(np.float32), (0, 0), k * layout.speckle_mm * base_px_mm / 2.5)
         field_ += f_ / f_.std()
-    return cv2.resize(field_, (R, R), interpolation=cv2.INTER_LINEAR) > 0
+    return cv2.resize(field_, (Rw, R), interpolation=cv2.INTER_LINEAR) > 0
 
 
 # The color code: white paper is tinted so its chromaticity says where on the sheet it is. With u, v in
@@ -478,8 +591,8 @@ E2 = np.array([1.0, 1.0, -2.0]) / np.sqrt(6)
 
 
 def code_uv(layout, xy):
-    """u, v in [-1, 1] at sheet points (mm)."""
-    return np.asarray(xy, float) / layout.sheet_mm * 2 - 1
+    """u, v in [-1, 1] at canvas points (mm), across the whole canvas."""
+    return np.asarray(xy, float) / [layout.width_mm, layout.height_mm] * 2 - 1
 
 
 def code_tint(layout, xy):
@@ -494,25 +607,32 @@ def render_color(layout, px_mm=20):
     gray = render(layout, px_mm)
     if not layout.color_code:
         return np.repeat(gray[..., None], 3, -1)
-    R = gray.shape[0]
-    u = (np.arange(R) + 0.5) / px_mm
-    xx, yy = np.meshgrid(u, u)
+    xx, yy = np.meshgrid((np.arange(gray.shape[1]) + 0.5) / px_mm, (np.arange(gray.shape[0]) + 0.5) / px_mm)
     return (gray[..., None] * code_tint(layout, np.stack([xx, yy], -1))).astype(np.float32)
+
+
+def sheet_print(layout, px_mm=20, color=False):
+    """The canvas rendered and ready to sample (layout.render, or render_color)."""
+    return Print(render_color(layout, px_mm) if color else render(layout, px_mm), layout.height_mm)
 
 
 class Print:
     """A rendered sheet, sampled at sheet points with as much blur as the view needs (an image pyramid),
     so a face seen small in a photo doesn't alias."""
 
-    def __init__(self, image, sheet_mm):
+    def __init__(self, image, height_mm):
         self.levels = [np.asarray(image, np.float32)]
-        while self.levels[-1].shape[0] > 64:
+        while min(self.levels[-1].shape[:2]) > 64:
             self.levels.append(cv2.pyrDown(self.levels[-1]))
-        self.sheet_mm = sheet_mm
+        self.height_mm = height_mm
 
     @property
     def px_mm(self):
-        return self.levels[0].shape[0] / self.sheet_mm
+        return self.levels[0].shape[0] / self.height_mm
+
+    @property
+    def width_mm(self):
+        return self.levels[0].shape[1] / self.px_mm
 
     def sample(self, xy, px_per_mm=None, outside=np.nan):
         """Values at sheet points xy (..., 2) in mm. px_per_mm: how many output pixels one mm covers;
@@ -521,7 +641,7 @@ class Print:
         if px_per_mm is not None:
             k = int(np.clip(np.floor(np.log2(max(self.px_mm / max(px_per_mm, 1e-6), 1))), 0, len(self.levels) - 1))
         img = self.levels[k]
-        s = img.shape[0] / self.sheet_mm
+        s = img.shape[0] / self.height_mm
         xy = np.asarray(xy, float)
         mx = np.nan_to_num(xy[..., 0] * s - 0.5, nan=-1e4).astype(np.float32)
         my = np.nan_to_num(xy[..., 1] * s - 0.5, nan=-1e4).astype(np.float32)
@@ -533,35 +653,56 @@ class Print:
         fy = np.r_[my.ravel(), np.full(pad, -1e4, np.float32)].reshape(-1, cols)
         out = cv2.remap(img, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         out = out.reshape((-1,) + img.shape[2:])[:n].reshape(shape)
-        bad = ~np.isfinite(xy[..., 0]) | (xy[..., 0] < 0) | (xy[..., 1] < 0) | (xy[..., 0] > self.sheet_mm) | (xy[..., 1] > self.sheet_mm)
+        bad = ~np.isfinite(xy[..., 0]) | (xy[..., 0] < 0) | (xy[..., 1] < 0) | (xy[..., 0] > self.width_mm) | (xy[..., 1] > self.height_mm)
         out[bad] = outside
         return out
 
 
-def save_pdf(layout, path, px_mm=12, page_mm=(210, 297), top_mm=10, note=None):
-    """An A4 PDF of the calibration sheet at actual size, with a cut line and a 100 mm scale bar.
-    Print at 100%, not "fit to page"."""
+def print_pages(canvas, layout, path, dpi, gap_mm=5, margin_mm=6.5, page_mm=LETTER_MM):
+    """A US Letter PDF (page_mm=(210, 297) for A4) of a canvas (layout.render, or a picture from
+    picture.project_picture), at actual size: as many sheets per page as fit, centered on the page, each
+    in a cut line with its number. Pages go front, back, front, back: print double-sided at 100% (not
+    "fit to page"), flipping on the long edge; each back page puts the sheets where their fronts are, as
+    seen from behind. Returns the pages."""
     from PIL import Image, ImageDraw, ImageFont
-    sheet = (render(layout, px_mm) * 255).astype(np.uint8)
-    W, H = (round(m * px_mm) for m in page_mm)
-    page = Image.new("L", (W, H), 255)
-    R = sheet.shape[0]
-    x0, y0 = (W - R) // 2, round(top_mm * px_mm)
-    page.paste(Image.fromarray(sheet), (x0, y0))
-    draw = ImageDraw.Draw(page)
-    draw.rectangle([x0 - 1, y0 - 1, x0 + R, y0 + R], outline=120)
-    by = y0 + R + round(10 * px_mm)
-    draw.line([x0, by, x0 + round(100 * px_mm), by], fill=0, width=3)
-    for x in (x0, x0 + round(100 * px_mm)):
-        draw.line([x, by - 12, x, by + 12], fill=0, width=3)
+    px = lambda mm: int(round(mm / 25.4 * dpi))
+    canvas = np.clip(np.asarray(canvas, np.float32), 0, 1)
+    rgb = canvas if canvas.ndim == 3 else np.repeat(canvas[..., None], 3, -1)
+    S, H = layout.sheet_mm, rgb.shape[0]
+    side_px = H // layout.sheets
+    W, Hp = px(page_mm[0]), px(page_mm[1])
+    label = 6 if layout.sheets > 1 else 0                   # room for each sheet's number under it
+    cols = max(1, int((page_mm[0] - 2 * margin_mm + gap_mm) // (S + gap_mm)))
+    rows = max(1, int((page_mm[1] - 2 * margin_mm - label + gap_mm) // (S + gap_mm)))
+    per = cols * rows
     try:
-        font = ImageFont.load_default(size=round(3 * px_mm))
+        font = ImageFont.load_default(size=px(3))
     except TypeError:
         font = None
-    text = (f"this bar is 100 mm: print at 100%, not fit to page\n"
-            f"per-face markers, {layout.summary()}\nCut along the gray line. Gray lines inside are the creases.")
-    if note:
-        text += "\n" + note
-    draw.text((x0, by + 18), text, fill=0, font=font, spacing=round(px_mm))
-    page.save(path, resolution=px_mm * 25.4)
-    return page
+    x0 = (page_mm[0] - (cols * S + (cols - 1) * gap_mm)) / 2
+    pages = []
+    for start in range(0, layout.sheets, per):
+        used = -(-min(per, layout.sheets - start) // cols)      # rows on this page
+        y0 = (page_mm[1] - (used * S + (used - 1) * gap_mm) - label) / 2
+        for side in (0, 1):
+            page = Image.new("RGB", (W, Hp), "white")
+            draw = ImageDraw.Draw(page)
+            for k, j in enumerate(range(start, min(start + per, layout.sheets))):
+                c, r = k % cols, k // cols
+                if side == 1:
+                    c = cols - 1 - c                            # flipped on the long edge
+                x, y = x0 + c * (S + gap_mm), y0 + r * (S + gap_mm)
+                part = rgb[j * side_px:(j + 1) * side_px, side * side_px:(side + 1) * side_px]
+                img = Image.fromarray((part * 255).astype(np.uint8)).resize((px(S), px(S)), Image.LANCZOS)
+                page.paste(img, (px(x), px(y)))
+                draw.rectangle([px(x) - 2, px(y) - 2, px(x + S) + 1, px(y + S) + 1], outline=(110, 110, 110), width=2)
+                if layout.sheets > 1:
+                    draw.text((px(x), px(y + S) + 3), f"{j + 1}{'' if side == 0 else ' (back)'}", fill=(90, 90, 90), font=font)
+            pages.append(page)
+    pages[0].save(path, resolution=dpi, save_all=True, append_images=pages[1:])
+    return pages
+
+
+def save_pdf(layout, path, px_mm=12):
+    """The calibration sheets as a US Letter PDF (print_pages): every sheet's front and back."""
+    return print_pages(render(layout, px_mm), layout, path, px_mm * 25.4)

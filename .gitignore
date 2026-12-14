@@ -12,3 +12,6 @@ bayon-work/
 
 # Notebook output folder of any-angle (PDFs, layouts).
 any-angle/out/
+
+# Figures from simulation runs (regenerate them; not committed).
+any-angle/gallery/
