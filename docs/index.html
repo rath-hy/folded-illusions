@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Folded Illusions</title>
-<meta name="description" content="Three sheets of paper whose pictures change when you fold them: a crane, a cubist Obama and a Buddhist fortune teller. A CS180 final project.">
+<meta name="description" content="Four sheets of paper whose pictures change when you fold them: a crane, a cubist Obama, a Buddhist fortune teller and a kaleidocycle that rolls through the seasons. A CS180 final project.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Moul&family=Noto+Sans+Khmer:wght@400;600&display=swap">
@@ -128,7 +128,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
     <h1>Folded Illusions</h1>
     <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan</p>
     <p class="tagline">What if we apply diffusion models to origami?</p>
-    <p class="lede">Scroll down to see three of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before.</p>
+    <p class="lede">Scroll down to see four of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before.</p>
 
   </div>
 </header>
@@ -424,6 +424,75 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
 
         <h3>Laying it out on the fortune teller</h3>
         <p>We folded a labeled sheet, opened it both ways, and drew where each picture goes, with an arrow for “up”. Sixteen regions tile the front: four outside squares for the sights, four inside squares for the truths, and eight triangles between them for the path. The Khmer words are set in the Moul typeface and rendered with a proper text shaper, since Khmer stacks letters above and below the line.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 4. THE KALEIDOCYCLE ───────────────────────── -->
+<section class="piece" id="kaleidocycle">
+  <div class="wrap">
+    <div class="num">IV</div>
+    <h2>Cycling Through the Seasons</h2>
+    <p class="sub">A kaleidocycle that rolls from winter to spring and back</p>
+    <div role="tablist" aria-label="Cycling Through the Seasons">
+      <button role="tab" id="kaleidocycle-description-tab" aria-controls="kaleidocycle-description" aria-selected="true">Description</button>
+      <button role="tab" id="kaleidocycle-implementation-tab" aria-controls="kaleidocycle-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+    </div>
+
+    <div role="tabpanel" id="kaleidocycle-description" aria-labelledby="kaleidocycle-description-tab">
+      <div class="split">
+        <figure><img src="img/kc_cycle.gif" alt="The kaleidocycle being rolled by hand, turning from the winter wreath to the spring wreath and back" width="251" height="321" style="max-width:360px"><figcaption>Rolled by hand from winter to spring, then back to winter.</figcaption></figure>
+        <div>
+          <p>We wanted a piece about the seasons, something you could keep turning so that winter gives way to spring and spring to winter again, with no first picture and no last. The origami model that does this is the kaleidocycle, a ring of six tetrahedra. Push on its center and it rolls through itself, bringing a new set of faces to the front, as many times as you like.</p>
+          <p>For the pictures we chose wreaths. People hang a different one on the door each season, and a wreath is already a ring around a hole, which is the shape of a kaleidocycle. Rolled one way, the ring shows a winter wreath of evergreen, pinecones, a red bow and a gingerbread man. Roll it once and it becomes a wreath of purple tulips, and once more brings back winter.</p>
+        </div>
+      </div>
+      <div class="row keep">
+        <figure><img src="img/kc_winter.jpg" alt="The folded kaleidocycle showing a winter wreath with a red bow, a rocking horse, a gingerbread man and pinecones" width="800" height="1067"><figcaption>Winter.</figcaption></figure>
+        <figure><img src="img/kc_spring.jpg" alt="The folded kaleidocycle, rolled one step, showing a wreath of purple tulips" width="800" height="1067"><figcaption>Spring, one roll later.</figcaption></figure>
+      </div>
+      <p class="small muted">These are photos of the real thing, printed and folded by hand.</p>
+    </div>
+
+    <div role="tabpanel" id="kaleidocycle-implementation" aria-labelledby="kaleidocycle-implementation-tab" hidden>
+      <div class="col">
+        <h4>Measuring where the paper goes, from photos of the folded model</h4>
+        <p>For the crane we computed the fold map from the crease pattern. That works when a model folds flat, because the crease pattern then fixes exactly where every face lands. A kaleidocycle doesn’t fold flat. It moves, it’s glued by hand, and no two rings settle quite the same way. So, as with the cube tessellation, we measure the map instead. We fold the model once from a calibration sheet, photograph it in each pose we want to show, and work out which point of the sheet every pixel of each photo comes from.</p>
+        <p>This piece is about where the paper goes rather than what’s painted on it, and nothing in the method is specific to the kaleidocycle. Given any model’s crease pattern, the pipeline makes the calibration sheet, reads the photos and lays out the picture print. We also ran it on a Sonobe assembly and on the crane.</p>
+
+        <h3>The calibration sheet</h3>
+        <p>The sheet is covered in <a href="https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html">ArUco markers</a>, small square codes a computer can find and read in a photo. Every marker has its own number, and the layout records which face it belongs to and where on that face it sits, so finding one marker locates its whole face.</p>
+        <p>One board printed across the whole sheet would have markers cut in half by creases, so each face gets its own grid instead, shrunk by a small margin because folding is never exact. Each face takes the largest markers that still fit four of them, which gives big faces big markers that are easy to read. Markers along a face’s edges are stretched out to the crease and then checked to make sure none is warped too far to read. The back of the paper gets its own markers too, printed the right way round, so the sheet works whichever way it’s folded.</p>
+        <p>The kaleidocycle takes two 200 mm sheets of 12 triangles each. With four markers on each side of every triangle, that comes to 192 markers, and the gray glue tabs come from the same crease pattern.</p>
+      </div>
+      <figure class="paper narrow"><img src="img/kc_sheet.jpg" alt="One of the two calibration sheets, with three rows of four triangles, four markers on each triangle, and gray glue tabs" width="770" height="680"><figcaption style="color:#555">One of the two calibration sheets. Each row of four triangles folds into one tetrahedron.</figcaption></figure>
+
+      <div class="col">
+        <h3>Reading a photo</h3>
+      </div>
+      <ol class="flow" style="--n:4">
+        <li><b>Find the markers.</b>Detect every marker in the photo. Its number names its face and its place on that face.</li>
+        <li><b>Fit each face.</b>From a face’s markers, fit a map from the flat face to the photo, using RANSAC to throw out misread markers.</li>
+        <li><b>Align the pattern.</b>Marker corners blur by up to a pixel, so they only give a starting point. The face’s whole printed pattern is then aligned to the photo. Where the paper bows, it also tries two smooth warps, one through the marker corners and one through small patches aligned separately, and keeps whichever fit lines up best.</li>
+        <li><b>Claim the pixels.</b>Each face claims the pixels where its pattern matches the photo. Where two faces overlap, the face whose print matches the photo better wins, which is the one in front. Each face is then refitted to only the pixels it won.</li>
+      </ol>
+      <div class="col">
+        <p>In our two photos it read 40 and 46 markers and found every face that was showing. The winter pose and the spring pose each show 12 of the ring’s 24 triangles, and never the same ones, so each wreath gets paper of its own.</p>
+
+        <h3>Painting the print</h3>
+        <p>Each wreath is centered on the model as it appears in its photo, scaled to cover most of it, and then made a quarter larger so the painting reaches the tips of the hexagon. Every point of the sheet that the photo shows takes the wreath’s color at that pixel. Running the measured map backwards is all it takes to paint the print.</p>
+        <p>A refold never matches the calibration fold exactly, so each face’s color runs on past what the photo shows, following that face’s map. It stops at the face’s own edges and never spills onto a neighbor, a glue tab or the cut line. We started with 3 mm of this bleed, and it left a white triangle at a tip near the center hole that neither photo had seen. At 15 mm the triangle filled in.</p>
+        <p>The print is double-sided, with a thin outline of every face wherever nothing is painted, so you can cut and score along it, and a guide shows which sheet goes where. Before printing, the pipeline renders the folded print from each photo’s viewpoint as a check.</p>
+      </div>
+      <figure><img src="img/kc_compare.jpg" alt="On the left, the folded calibration sheet in the winter pose. On the right, the predicted look of the folded wreath print from the same spot" width="1200" height="680"><figcaption>Left, the calibration fold photographed in the winter pose. Right, the software’s prediction of the picture print, folded and seen from the same spot.</figcaption></figure>
+
+      <div class="col">
+        <h3>Limits of the method</h3>
+        <p>Everything gets folded twice, once for calibration and once for the print. The picture only lands where the photo says if the second fold matches the first, and hand folds never match exactly.</p>
+        <p>The markers also have to be readable. A face seen at a steep angle, or under glare or shadow, may show no marker the computer can read, and a face it can’t find gets no picture. Colors aren’t corrected for lighting either, so a face turned away from the light looks darker on the model than in the painting. The lighting matters as much as the camera.</p>
+        <p>Both photos have to show the ring the same way up. In our first pair of poses the ring was flipped over between them, and winter came out scrambled until we turned the print over as well. Choosing poses one roll apart fixed it.</p>
+        <p>Judged by eye, the wreaths line up across the creases to within about a millimeter.</p>
       </div>
     </div>
   </div>
