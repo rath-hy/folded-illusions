@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folded Illusions</title>
+<meta name="description" content="Three sheets of paper whose pictures change when you fold them: a crane, a cubist Obama and a Buddhist fortune teller. A CS180 final project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Moul&family=Noto+Sans+Khmer:wght@400;600&display=swap">
+<style>
+/* Night gallery: dark blue walls, moonlit ink, one pale-gold accent. Helvetica Neue throughout,
+   Moul for the Khmer words as they are printed on the fortune teller. */
+:root{color-scheme:dark;--bg:#0b1020;--ink:#ebe6d9;--muted:#9ba3b8;--line:#222a40;--plinth:#141b2e;--gold:#e8c872;
+  --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--khmer:"Noto Sans Khmer",var(--sans)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:radial-gradient(1400px 700px at 85% -10%,#1b2545 0%,transparent 70%) no-repeat,var(--bg);
+  color:var(--ink);font:17px/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:var(--sans);font-weight:500;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(46px,8vw,92px);letter-spacing:-.035em;font-weight:500}
+h2{font-size:clamp(36px,5vw,58px)}
+h3{font-size:23px;margin:40px 0 10px;letter-spacing:-.01em}
+h4{font:600 13px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+p{margin:0 0 16px}
+a{color:inherit;text-decoration-color:var(--gold);text-underline-offset:3px}
+em{font-style:italic}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(5vw,18px)}
+.col{max-width:720px}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+
+/* hero */
+header{padding:clamp(56px,10vw,120px) 0 40px}
+.kicker{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+.team{font-size:17px;color:var(--ink);margin-top:14px}.team span{color:var(--muted)}
+.tagline{font-size:clamp(24px,3vw,34px);font-weight:300;letter-spacing:-.01em;margin-top:18px;max-width:900px}
+.lede{font-size:18px;color:var(--muted);max-width:680px;margin-top:18px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,36px);margin-top:56px}
+.trio a{text-decoration:none;display:block}
+.trio .frame{aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:2px}
+.trio img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .5s ease}
+.trio a:hover img{transform:scale(1.03)}
+.trio .t{font-size:20px;font-weight:500;letter-spacing:-.01em;margin-top:14px}
+.trio .s{font-size:15px;color:var(--muted)}
+
+/* intro */
+.intro{border-top:1px solid var(--line);padding:56px 0}
+.headsup{font-size:15px;color:var(--muted);border-left:2px solid var(--gold);padding:2px 0 2px 14px;margin-bottom:28px;max-width:720px}
+
+/* pieces */
+.piece{border-top:1px solid var(--line);padding:clamp(56px,8vw,96px) 0}
+.num{font-size:15px;letter-spacing:.12em;color:var(--gold);margin-bottom:6px}
+.sub{color:var(--muted);font-size:17px;margin-top:10px}
+[role=tablist]{display:flex;gap:4px;margin:34px 0 34px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+[role=tab]{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);
+  font:500 17px/1 var(--sans);padding:13px 14px 13px;margin-bottom:-1px;cursor:pointer}
+[role=tab]:hover{color:var(--ink)}
+[role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--gold)}
+[role=tab]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[role=tabpanel]{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* figures */
+figure{margin:30px 0}
+figure img{display:block;width:100%;height:auto;border-radius:2px}
+figcaption{font-size:14.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+.paper{background:#f4f1ea;padding:12px;border-radius:2px}
+.row{display:grid;gap:16px;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));align-items:start}
+.row figure{margin:0}
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.split figure:first-child{margin-top:0}
+.narrow{max-width:560px}
+
+/* step diagrams */
+.flow{list-style:none;padding:0;margin:26px 0;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px;counter-reset:s}
+.flow li{position:relative;background:var(--plinth);border:1px solid var(--line);border-radius:3px;padding:16px 16px 14px;font-size:15.5px;line-height:1.5;counter-increment:s}
+.flow li::before{content:counter(s);display:block;font-size:24px;font-weight:300;color:var(--gold);line-height:1;margin-bottom:8px}
+.flow li b{display:block;font-weight:600;margin-bottom:4px}
+.flow.loop{position:relative;padding-bottom:28px}
+.flow.loop::after{content:"↻  repeat at every denoising step";position:absolute;left:0;bottom:0;font-size:14px;color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:14px 40px;margin:24px 0}
+.stats div{font-size:14.5px;color:var(--muted)}
+.stats b{display:block;font-weight:300;font-size:38px;letter-spacing:-.02em;color:var(--ink);line-height:1.05}
+
+ul.tight,ol.tight{padding-left:22px;margin:0 0 16px}
+ul.tight li,ol.tight li{margin:6px 0}
+.note{font-size:15px;color:var(--muted);border-left:2px solid var(--line);padding-left:14px}
+
+/* the Buddhist terms */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:22px 0 10px}
+.cards figure{margin:0}
+.cards .en{font-size:18px;font-weight:500;margin-top:10px;line-height:1.2}
+.cards .pi{font-style:italic;color:var(--gold);font-size:15px}
+.cards .km{font-family:var(--khmer);font-size:16px;color:var(--ink)}
+.cards .why{font-size:14.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+table{border-collapse:collapse;width:100%;margin:20px 0}
+th,td{text-align:left;vertical-align:baseline;padding:12px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td.km{font-family:"Moul",var(--khmer);font-size:21px;line-height:1.9;white-space:nowrap}
+td.pi{font-style:italic;color:var(--gold);white-space:nowrap}
+tr.group td{padding-top:22px;font-size:17px;font-weight:500;border-bottom:0}
+tr.group td span{font-family:var(--khmer);font-size:15px;color:var(--muted);margin-left:10px}
+tr.group td i{color:var(--muted);font-size:16px;margin-left:8px}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px;vertical-align:1px}
+
+footer{border-top:1px solid var(--line);padding:56px 0 90px;font-size:15px;color:var(--muted)}
+footer h3{color:var(--ink);margin-top:0}
+footer ul{padding-left:20px}footer li{margin:5px 0}
+
+@media(max-width:820px){
+  .trio{grid-template-columns:minmax(0,1fr)}
+  .split{grid-template-columns:minmax(0,1fr)}
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row{grid-template-columns:minmax(0,1fr)}
+  .row.keep{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+  td.km{white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}[role=tabpanel]{animation:none}.trio img{transition:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="kicker">CS180 final project · Fall 2026</div>
+    <h1>Folded Illusions</h1>
+    <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan</p>
+    <p class="tagline">What if we apply diffusion models to origami?</p>
+    <p class="lede">Scroll down to see three of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before.</p>
+
+  </div>
+</header>
+
+<section class="intro">
+  <div class="wrap">
+    <div class="col">
+      <p class="headsup">A heads-up: this isn’t AI slop. We wrote the descriptions ourselves and polished them with AI. The inspiration and implementation notes were drafted with AI from our code and notes.</p>
+      <h3 style="margin-top:0">If we may toot our own horn a little</h3>
+      <p>Of the groups that presented on Thursday, ours was the only project you could hold in your hands.</p>
+      <p>It asked for three kinds of skill at once: technical (if a little less of it, thanks to Claude), origami, and an eye for art. We invented our own methods, and every piece had to be curated: the right origami model, the right subject to paint, and achievable prompts. We had to buy origami paper and go to the print shop (spent more than $40 combined!). And since AI models turn out to be surprisingly bad at simulating origami, the finished pieces really are a collaboration between AI and human hands.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 1. THE CRANE ───────────────────────── -->
+<section class="piece" id="crane">
+  <div class="wrap">
+    <div class="num">I</div>
+    <h2>The Land of the Rising Sun</h2>
+    <p class="sub">A traditional crane, folded from a print</p>
+    <div role="tablist" aria-label="The Land of the Rising Sun">
+      <button role="tab" id="crane-description-tab" aria-controls="crane-description" aria-selected="true">Description</button>
+      <button role="tab" id="crane-implementation-tab" aria-controls="crane-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+    </div>
+
+    <div role="tabpanel" id="crane-description" aria-labelledby="crane-description-tab">
+      <div class="split">
+        <figure><img src="img/crane_flat.jpg" alt="The flat sheet: the Tokyo skyline at dusk under sakura" width="1000" height="1000"><figcaption>Flat: an oil painting of the Tokyo skyline at dusk under sakura.</figcaption></figure>
+        <div>
+          <p>The crane is the emblem of origami, and origami as an art grew up in Japan. So we painted Japan: the Tokyo skyline at dusk, framed by cherry blossoms.</p>
+          <p>Fold the sheet into a crane and the scene breaks apart. One wing becomes the rising sun; the other becomes a koi, another symbol of Japan. Folding pulls pieces out of the painting, and out of context they turn into something new.</p>
+          <div class="row keep">
+            <figure><img src="img/crane_sun.png" alt="The folded crane from one side: a red sun on the wing" width="800" height="608"><figcaption>Folded, one side: the rising sun.</figcaption></figure>
+            <figure><img src="img/crane_koi.png" alt="The folded crane from the other side: a koi on the wing" width="800" height="608"><figcaption>Folded, other side: a koi.</figcaption></figure>
+          </div>
+          <p class="small muted">The folded views are simulated from the fold map.</p>
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="crane-implementation" aria-labelledby="crane-implementation-tab" hidden>
+      <div class="col">
+        <h4>Diffusing several pictures that share one sheet of paper</h4>
+        <p>A folded crane shows three pictures: the flat sheet, and each wing once folded. They aren’t three separate canvases. Every bit of paper on a wing is also part of the flat sheet, so all three pictures have to be painted at once, by one process that keeps them all in mind.</p>
+
+        <h3>First, know where the paper goes</h3>
+        <p>We call it a <b>fold map</b>: for every point you can see on the folded crane, which point of the flat sheet it is and which side of the paper. We computed it from the crane’s crease pattern with Jason Ku’s solver <a href="https://github.com/origamimagiro/flat-folder">Flat-Folder</a>, which works out which layer of paper lies on top of which.</p>
+        <ul class="tight">
+          <li><b>Positions.</b> Every face of the crease pattern stays rigid, so comparing its corners flat and folded gives a simple map between the two, and tells us whether the face flipped over.</li>
+          <li><b>Stacking.</b> Where faces overlap, the solver says which is on top. Get the sign wrong for faces that turned over, and the front and back views silently swap.</li>
+          <li><b>Visibility.</b> A point shows from the front if its face is the bottom layer where it lands, and from the back if it is the top layer.</li>
+        </ul>
+        <div class="stats"><div><b>76.4%</b>of the paper is hidden inside the crane</div><div><b>11.8%</b>shows on one side</div><div><b>11.8%</b>on the other</div></div>
+      </div>
+      <figure class="paper"><img src="img/crane_visibility.jpg" alt="Both sides of the crane's crease pattern, colored by which paper is hidden, visible from the front or from the back" width="1300" height="696"></figure>
+      <figcaption style="margin-top:-18px">The crease pattern, colored by what shows. The left side of the paper is entirely hidden. On the right side, tan shows from the front and blue from the back.</figcaption>
+
+      <div class="col">
+        <h3>Hidden pictures didn’t work, so we went for ambiguity</h3>
+        <p>Our first goal was hidden pictures: a city when flat, and a fox and an owl that appear only when folded. It worked on screen. Folded by hand, the fox came through and the owl barely did. The print was darker than the screen, white crease lines cut across it, and real folds aren’t exact.</p>
+        <p>The real problem is geometric. A crane wing is a crop of the sheet, so any wing picture that reads clearly is also visible flat. So we stopped trying to hide the wings and aimed for ambiguity instead: every part of the flat sheet should read as part of the scene, and folding should cut a piece out of its context so it becomes something else. Each wing is two shards from two different edges of the sheet. Folding cuts them out, turns each by a different angle, and joins them along an edge they never shared.</p>
+      </div>
+      <figure class="narrow"><img src="img/crane_trial1.jpg" alt="The first hand-folded crane print" width="1100" height="825"><figcaption>Trial 1, folded by hand. The fox reads; the owl on the other wing barely does.</figcaption></figure>
+
+      <div class="col">
+        <h3>The sampler</h3>
+        <p>A diffusion model paints by starting from noise and removing a little at each step. Our sampler builds on <a href="https://dangeng.github.io/visual_anagrams/">Visual Anagrams</a> (Geng, Park and Owens, CVPR 2024), which paints one image that reads differently when flipped or rotated by denoising every view at once and combining the results. Visual Anagrams needs every view to use all of the pixels, just rearranged. A fold doesn’t: most of the paper is hidden, and a wing is a few pieces of the sheet floating on a background. So we changed the loop:</p>
+      </div>
+      <ol class="flow loop" style="--n:4">
+        <li><b>Fold the noise.</b>Render the current noisy sheet into each view, flat and each wing, through the fold map, on a plain background kept at the same noise level.</li>
+        <li><b>Denoise each view.</b>Run the model on every view with its own prompt: a Tokyo skyline, a red sun, a koi.</li>
+        <li><b>Unfold the predictions.</b>Map each view’s prediction back onto the sheet’s pixels with the same fold map.</li>
+        <li><b>Average.</b>Paper only the flat view sees takes the flat prediction; paper the wings share takes a weighted blend. Weights fade near a wing’s edges, so the folded outline doesn’t print as a seam.</li>
+      </ol>
+      <div class="col">
+        <p>What decided whether it worked:</p>
+        <ul class="tight">
+          <li><b>Resolution.</b> The model (DeepFloyd IF) first paints at 64 × 64 pixels, where a wing is about 16 × 32 pixels. A wing’s subject has to read as a bold silhouette. A red disc and a koi do; a yen sign didn’t, because its bars were one pixel thick.</li>
+          <li><b>Seeds.</b> That first small stage decides whether a wing gets its subject at all, and it depends mostly on the random seed. So we tried many seeds at the small stage alone and finished only the good ones.</li>
+          <li><b>Model size.</b> Switching to DeepFloyd’s larger models made the prompts stick far better.</li>
+        </ul>
+        <p>The 256-pixel sheet is upscaled to 1024 with Stability’s ×4 upscaler, then to 4096 with Real-ESRGAN for a 13 × 19 inch print.</p>
+      </div>
+      <figure class="paper narrow"><img src="img/crane_foldmap.jpg" alt="A rainbow test sheet and the folded crane textured by it from both sides" width="1300" height="477"><figcaption style="color:#555">Checking the fold map: a sheet colored by position (left), and the crane folded from it, seen from both sides.</figcaption></figure>
+      <div class="col">
+        <h3>Folding it the right way</h3>
+        <p>A crane is symmetric until the last few folds, so you can fold the same sheet with the wings coming from the wrong corners, which scrambles both pictures. The fold map says which corner is which: with the print face up, the bottom-left corner becomes the head and the top-right the tail. We made a one-page folding guide from it to go with the print.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 2. OBAMA ───────────────────────── -->
+<section class="piece" id="obama">
+  <div class="wrap">
+    <div class="num">II</div>
+    <h2>Cubist Obama</h2>
+    <p class="sub">Tristan Miller’s Cube Tessellation, folded from an 8 × 8 grid</p>
+    <div role="tablist" aria-label="Cubist Obama">
+      <button role="tab" id="obama-description-tab" aria-controls="obama-description" aria-selected="true">Description</button>
+      <button role="tab" id="obama-inspiration-tab" aria-controls="obama-inspiration" aria-selected="false" tabindex="-1">Inspiration</button>
+      <button role="tab" id="obama-implementation-tab" aria-controls="obama-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+    </div>
+
+    <div role="tabpanel" id="obama-description" aria-labelledby="obama-description-tab">
+      <div class="split">
+        <figure><img src="img/obama_tilt.gif" alt="The finished model tilting from head-on toward each of its three axes" width="360" height="360"><figcaption>Head-on, one portrait. Tilt it, and each family of faces shows him from another side. Rendered from the finished faces.</figcaption></figure>
+        <div>
+          <p>Obama was the first president to have a 3D portrait made, which made him a natural subject for a sculpture of paper. We didn’t build our 3D model ourselves, but its creator used the same reconstruction techniques we learned in class, rebuilding his head from 125 frames of video.</p>
+          <p>The corners around him borrow from Kehinde Wiley’s official portrait: geometrized versions of its flowers, with red chrysanthemums for Chicago, white jasmine for Hawaii and Indonesia, and blue lilies for Kenya.</p>
+          <p>Any tessellation could have served as the canvas. We chose a cube tessellation, and a particularly hard one to fold, so hard that we ended up on a Zoom call with its designer while he walked us through it.</p>
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="obama-inspiration" aria-labelledby="obama-inspiration-tab" hidden>
+      <div class="split">
+        <figure><img src="img/wiley_annotated.jpg" alt="Kehinde Wiley's portrait of Barack Obama, with the chrysanthemums, jasmine and African blue lilies in the background labeled" width="848" height="1244"><figcaption>Kehinde Wiley, <em>Barack Obama</em>, 2018. National Portrait Gallery, Smithsonian Institution. Annotations made with Gemini.</figcaption></figure>
+        <div>
+          <h4>Kehinde Wiley’s official portrait</h4>
+          <p>Wiley painted Obama’s official portrait for the National Portrait Gallery in 2018. Instead of a formal setting, Obama sits in a wooden chair against a wall of green leaves, and the flowers growing through the leaves tell his life story:</p>
+          <ul class="tight">
+            <li><b>Chrysanthemums</b>, the official flower of Chicago, where his political life began.</li>
+            <li><b>Jasmine</b>, for Hawaii, where he was born, and Indonesia, where he spent part of his childhood.</li>
+            <li><b>African blue lilies</b>, for Kenya, his father’s home.</li>
+          </ul>
+          <p>Our backdrop borrows those three flowers. The portrait set the direction (which species, what colors, how dense), but we never gave it to a model. The flowers on our sheet come from openly licensed photos.</p>
+          <h4 style="margin-top:34px">Cubism and the photo joiner</h4>
+          <p>Cubists like Picasso and Braque painted one subject from several viewpoints at once, broken into planes. A cube tessellation does that literally: every cube shows three faces pointing three ways. Look at it straight along one cube’s axis, and two faces of every cube turn edge-on while the third family joins up into one picture. Head-on, all three families interleave, like a cubist painting.</p>
+          <p>The arrangement of the portrait itself came from David Hockney’s <a href="https://en.wikipedia.org/wiki/Joiners_(art)">photo joiners</a>: collages of many snapshots of one subject, each taken from a slightly different spot, that still add up to one face.</p>
+          <h4 style="margin-top:34px">A 3D portrait</h4>
+          <p>In 2014 the Smithsonian made the first 3D portrait of a sitting president, of Obama. The 3D head we used isn’t that scan: it is <a href="https://sketchfab.com/3d-models/barack-obama-3010d6b0fdd843b397fa9e98437bc22a">“BARACK OBAMA” by louis</a> on Sketchfab (CC BY 4.0), rebuilt by photogrammetry from 125 video frames.</p>
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="obama-implementation" aria-labelledby="obama-implementation-tab" hidden>
+      <div class="col">
+        <h4>Keeping his outline head-on, with every feature roughly where it belongs</h4>
+        <p>The finished model shows 25 faces, in three families pointing three ways. Each family, seen straight on, should read as Obama from one direction. Head-on, all 25 interleave, and that view has to read as one portrait too. That’s three pictures that share almost no paper, and one picture made of all of them.</p>
+        <p>Our early versions cut one big view into fragments, or tried to match a blurry head-on portrait. Neither held up as a face. What worked was to treat each of the 25 faces as <b>its own photograph</b> of a 3D head, like a Hockney joiner, and to choose each photo’s framing by search.</p>
+
+        <h3>One camera per face</h3>
+        <ul class="tight">
+          <li><b>A family of angles per axis.</b> The faces along one axis share nearby camera angles (front, side, from below), so a tilt reads as a joiner from roughly one direction. No two faces repeat an angle.</li>
+          <li><b>Varied zoom.</b> Zooms run from one eye filling a face to a small whole head.</li>
+        </ul>
+
+        <h3>The search</h3>
+        <p>Each face’s camera angle is fixed by its family. What’s left free is how the photo sits on the face: its <b>rotation</b> (any angle), a <b>small slide</b> and a <b>small zoom</b>. For every face we search those three and score each try on how the whole model looks head-on:</p>
+      </div>
+      <ol class="flow" style="--n:3">
+        <li><b>Inside the oval: reward.</b>Draw an oval where the head should be in the head-on view. Head that lands inside it scores.</li>
+        <li><b>Outside the oval: penalty.</b>Head that spills outside it costs, so the outline of a head survives even though every face is a different photo.</li>
+        <li><b>Geography: a gentle nudge.</b>A feature earns a little for landing near where it belongs head-on (brow and eyes up top, nose in the middle, mouth and chin below) and costs a little for landing far off.</li>
+      </ol>
+      <div class="col">
+        <p>That last term is why his eyes end up roughly at the top: the search finds framings that put them there. It is kept gentle on purpose. Made strict, it would just cut one head-on photo into pieces, and the tilts would stop being joiners. We ran it with several random seeds and picked the one we liked best.</p>
+      </div>
+      <div class="row" style="--n:3">
+        <figure><img src="img/obama_scan_front.jpg" alt="A render of the 3D scan from the front" width="700" height="700"><figcaption>The 3D head, from the front.</figcaption></figure>
+        <figure><img src="img/obama_scan_34.jpg" alt="A three-quarter render of the 3D scan" width="700" height="700"><figcaption>From three-quarters.</figcaption></figure>
+        <figure><img src="img/obama_face_oil.jpg" alt="One finished face, painted in pointillist oil" width="700" height="700"><figcaption>One finished face.</figcaption></figure>
+      </div>
+      <div class="col">
+        <h3>Painting the head once, in 3D</h3>
+        <p>If each face were painted separately, the 25 photos wouldn’t agree with each other. So we painted the head itself. Stable Diffusion XL, guided by the head’s depth, paints it from seven angles, and the paintings are projected back onto the 3D model. Then every face photographs the same painted head. To check the projection, we fed it the scan’s own renders instead of paintings and got the scan back.</p>
+        <ul class="tight">
+          <li><b>Facets.</b> The head’s surface is cut into about 600 flat triangles, denser around the eyes, nose and mouth, for a geometric look that stays consistent across every face and every tilt.</li>
+          <li><b>Pointillist oil.</b> Each face gets an underpainting of dots, which SDXL then turns into daubs of oil paint.</li>
+          <li><b>The backdrop.</b> Only about 10% of the background ever shows, as a band around the head. It is a wall of leaves with photos of chrysanthemums, jasmine and blue lilies placed into that band.</li>
+        </ul>
+
+        <h3>Getting the faces onto the sheet</h3>
+        <p>The cube tessellation doesn’t fold flat, so our crease solver couldn’t map it. We measured the map instead. We printed a sheet with every grid cell and triangle labeled, folded it, and photographed it along each axis. Reading the labels told us exactly which triangles of paper make each face and how each turned. Paper that never shows takes the nearest face’s picture, extended, so a slightly-off crease shows paint instead of white.</p>
+      </div>
+      <div class="row" style="--n:2">
+        <figure><img src="img/obama_labels.jpg" alt="The folded label sheet along one axis, with faces outlined" width="750" height="1000"><figcaption>The folded label sheet, seen along one axis, with the faces we read outlined.</figcaption></figure>
+        <figure><img src="img/obama_sheet.jpg" alt="The resulting print" width="900" height="900"><figcaption>The resulting print. Head-on, it folds into the portrait.</figcaption></figure>
+      </div>
+      <figure class="narrow"><img src="img/obama_check.jpg" alt="The original head-on render beside the one read back off the printed sheet" width="1100" height="550"><figcaption>Round trip: the original head-on view (left), and the one read back off the printed sheet (right).</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 3. FORTUNE TELLER ───────────────────────── -->
+<section class="piece" id="fortune">
+  <div class="wrap">
+    <div class="num">III</div>
+    <h2>The Fortune Teller</h2>
+    <p class="sub">The Buddha’s story, painted eight times from the same pixels</p>
+    <div role="tablist" aria-label="The Fortune Teller">
+      <button role="tab" id="fortune-description-tab" aria-controls="fortune-description" aria-selected="true">Description</button>
+      <button role="tab" id="fortune-inspiration-tab" aria-controls="fortune-inspiration" aria-selected="false" tabindex="-1">Inspiration</button>
+      <button role="tab" id="fortune-implementation-tab" aria-controls="fortune-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+    </div>
+
+    <div role="tabpanel" id="fortune-description" aria-labelledby="fortune-description-tab">
+      <div class="split">
+        <figure><img src="img/ft_sheet.jpg" alt="The fortune teller's flat sheet: eight paintings and eight Khmer words" width="1200" height="1200"><figcaption>The flat sheet.</figcaption></figure>
+        <div>
+          <p>Here the technique came first: a way to paint any image out of exactly the pixels of a starting image. Nothing is added and nothing is lost; the same material just takes a new form. Reincarnation is built into the method, which makes it a natural fit for religious art, and for Buddhist art above all.</p>
+          <p>Play with the fortune teller and you step through the four sights, then the four noble truths. Between them runs the eightfold path, written in Khmer, Rath’s native language.</p>
+          <figure class="narrow" style="max-width:300px"><img src="img/ft_folded.jpg" alt="The folded fortune teller, open in a hand" width="540" height="959"><figcaption>Folded and open.</figcaption></figure>
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="fortune-inspiration" aria-labelledby="fortune-inspiration-tab" hidden>
+      <div class="col">
+        <p>A fortune teller is a game of questions and answers: you pick, it opens, and something is revealed. We used it to tell the oldest story in Buddhism in the same order. The outside asks the question, the inside gives the answer, and the path runs between them.</p>
+
+        <h3>Outside: the four sights</h3>
+        <p>A prince named Siddhartha Gautama grew up in a palace where his father kept every kind of suffering out of sight. When he finally rode out, he saw four things he had never seen: an old man, a sick man, a dead man and a wandering ascetic. The first three showed him that everyone grows old, falls ill and dies. The fourth, a man who had given everything up and seemed at peace, showed him there might be a way out. He left the palace to find it, and became the Buddha, “the awakened one”.</p>
+      </div>
+      <div class="cards">
+        <figure><img src="img/old_man.jpg" alt="Painting: an old man bent over a cane" width="700" height="700"><div class="en">An old man</div><div class="pi">jiṇṇa</div><div class="why">Everyone ages.</div></figure>
+        <figure><img src="img/sick_man.jpg" alt="Painting: a sick man lying on a mat" width="700" height="700"><div class="en">A sick man</div><div class="pi">byādhita</div><div class="why">Everyone falls ill.</div></figure>
+        <figure><img src="img/dead_man.jpg" alt="Painting: a dead man on bare ground" width="700" height="700"><div class="en">A dead man</div><div class="pi">mata</div><div class="why">Everyone dies.</div></figure>
+        <figure><img src="img/ascetic.jpg" alt="Painting: an ascetic meditating under a tree" width="700" height="700"><div class="en">An ascetic</div><div class="pi">pabbajita</div><div class="why">There may be a way out.</div></figure>
+      </div>
+      <p class="small muted">Names in Pali, the language of the Theravada Buddhist scriptures read in Cambodia.</p>
+
+      <div class="col">
+        <h3>Inside: the four noble truths</h3>
+        <p>After his awakening, the Buddha’s first teaching, at the Deer Park near Varanasi, was the four noble truths. Tradition calls it “setting the wheel of the Dharma in motion”. It is laid out like a doctor’s diagnosis: the illness, its cause, that there is a cure, and the treatment.</p>
+      </div>
+      <div class="cards">
+        <figure><img src="img/suffering.jpg" alt="Painting: a hut on fire" width="700" height="700"><div class="en">Suffering</div><div class="pi">dukkha</div><div class="km">ទុក្ខ</div><div class="why">Life is unsatisfying, like a house on fire. In the Fire Sermon, the Buddha said that everything is burning.</div></figure>
+        <figure><img src="img/cause.jpg" alt="Painting: a rooster" width="700" height="700"><div class="en">Its cause</div><div class="pi">samudaya</div><div class="km">សមុទយ</div><div class="why">Suffering comes from craving. The rooster stands for greed at the center of the Tibetan wheel of life.</div></figure>
+        <figure><img src="img/end.jpg" alt="Painting: a fire extinguisher putting out a fire" width="700" height="700"><div class="en">Its end</div><div class="pi">nirodha</div><div class="km">និរោធ</div><div class="why">Suffering can end. That end is <i>nibbāna</i>, nirvana, which literally means “blowing out”, as a fire goes out.</div></figure>
+        <figure><img src="img/path.jpg" alt="Painting: the eight-spoked Dharma wheel" width="700" height="700"><div class="en">The path</div><div class="pi">magga</div><div class="km">មគ្គ</div><div class="why">The way to end it is the eightfold path. The Dharma wheel’s eight spokes are its eight parts.</div></figure>
+      </div>
+
+      <div class="col">
+        <h3>Between them: the eightfold path, in Khmer</h3>
+        <p>The fortune teller’s eight triangles carry the eightfold path, the Buddha’s practical answer. Each part begins with <i>sammā</i>, “right” in the sense of complete or well done. It is not a ladder to climb in order but eight things practiced together, in three groups. Cambodia is mostly Theravada Buddhist, and the Khmer words are the Pali terms written in Khmer script: <span style="font-family:var(--khmer)">សម្មា</span> is <i>sammā</i>. On the sheet, each group has its own color, sampled from the paintings.</p>
+        <table>
+          <thead><tr><th>Khmer</th><th>Pali</th><th>English</th></tr></thead>
+          <tbody>
+            <tr class="group"><td colspan="3"><span class="swatch" style="background:#d4462e"></span>Wisdom <i>paññā</i><span>បញ្ញា</span></td></tr>
+            <tr><td class="km">សម្មាទិដ្ឋិ</td><td class="pi">sammā-diṭṭhi</td><td>Right view: seeing things as they are, starting with the four truths</td></tr>
+            <tr><td class="km">សម្មាសង្កប្បៈ</td><td class="pi">sammā-saṅkappa</td><td>Right intention: letting go, goodwill, not harming</td></tr>
+            <tr class="group"><td colspan="3"><span class="swatch" style="background:#4f8a3c"></span>Ethics <i>sīla</i><span>សីល</span></td></tr>
+            <tr><td class="km">សម្មាវាចា</td><td class="pi">sammā-vācā</td><td>Right speech: no lying, slander, harsh words or idle talk</td></tr>
+            <tr><td class="km">សម្មាកម្មន្តៈ</td><td class="pi">sammā-kammanta</td><td>Right action: no killing, stealing or sexual misconduct</td></tr>
+            <tr><td class="km">សម្មាអាជីវៈ</td><td class="pi">sammā-ājīva</td><td>Right livelihood: earning a living without harming others</td></tr>
+            <tr class="group"><td colspan="3"><span class="swatch" style="background:#2f8f8a"></span>Concentration <i>samādhi</i><span>សមាធិ</span></td></tr>
+            <tr><td class="km">សម្មាវាយាមៈ</td><td class="pi">sammā-vāyāma</td><td>Right effort: growing good states of mind, letting go of harmful ones</td></tr>
+            <tr><td class="km">សម្មាសតិ</td><td class="pi">sammā-sati</td><td>Right mindfulness: paying close attention to body, feelings and mind</td></tr>
+            <tr><td class="km">សម្មាសមាធិ</td><td class="pi">sammā-samādhi</td><td>Right concentration: a calm, unified, focused mind</td></tr>
+          </tbody>
+        </table>
+
+        <h3>One painting, rearranged</h3>
+      </div>
+      <div class="split">
+        <figure><img src="img/manjushri.jpg" alt="A thangka painting of Manjushri seated on a lotus, holding a flaming sword" width="900" height="900"><figcaption>Manjushri seated on a lotus. Image courtesy of the <a href="https://rubinmuseum.org/collection/f1997-40-6/">Rubin Museum of Himalayan Art</a>, F1997.40.6.</figcaption></figure>
+        <div>
+          <p>All eight paintings are made of exactly the same pixels: those of one painting of Manjushri, the bodhisattva of wisdom, holding the flaming sword that cuts through ignorance. The four sights are a lesson about impermanence, so the medium matches the message. Nothing new is added, nothing is lost, and the same material keeps taking new forms. Impermanence, in arithmetic.</p>
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="fortune-implementation" aria-labelledby="fortune-implementation-tab" hidden>
+      <div class="col">
+        <h4>Making new images by recycling pixels</h4>
+        <p>An image’s <b>color histogram</b> counts how many pixels it has of each exact color. If a new image is the same size as a source and has exactly the same histogram, then it uses every one of the source’s pixels once and nothing else: it is a rearrangement of them. So the goal is simple to state: paint a picture from a text prompt whose histogram is identical to Manjushri’s.</p>
+        <p>The naive way is to generate a picture and then swap each of its colors for the nearest available source pixel. That gives banded, posterized images, because the model painted colors that the source doesn’t have enough of. The fix is to bring in the palette <i>while</i> the model is still painting, so it can relight the scene to suit the colors it has.</p>
+        <p>We used Stable Diffusion 3.5 Medium, which paints by moving from noise toward an image in a series of steps, with a custom loop:</p>
+      </div>
+      <ol class="flow" style="--n:4">
+        <li><b>Paint partway.</b>Run the model from noise for part of its steps, as usual, with the prompt (say, “an old man bent over a cane”).</li>
+        <li><b>Move the colors.</b>Take the model’s current guess at the finished picture and move its colors onto Manjushri’s color distribution with sliced optimal transport.</li>
+        <li><b>Keep painting.</b>Put the corrected guess back on the same path from noise and let the model continue. It repaints the scene in the palette it was given.</li>
+        <li><b>Snap exactly.</b>At the end, give every pixel its own source pixel. Pixels whose exact color is available keep it; the rest are paired up in color order.</li>
+      </ol>
+      <div class="col">
+        <h3>The two pieces of math</h3>
+        <ul class="tight">
+          <li><b>Sliced optimal transport</b> moves one cloud of colors onto another. Matching two clouds in 3D color space directly is expensive, but along a single line it’s easy: sort both sets of values and pair them in order. So we project both color clouds onto many random directions, pair them along each, nudge every pixel toward its partners, and repeat. The picture keeps its shapes and lighting, but now uses Manjushri’s colors in Manjushri’s amounts.</li>
+          <li><b>The exact snap</b> has to be a true one-to-one matching, with every source pixel used exactly once. Pixels whose exact color is still available take it. The rest are sorted along a 3D Hilbert curve, a path that winds through color space and keeps nearby colors near each other, and then paired in order.</li>
+        </ul>
+        <p>To check, we count every exact RGB color in the source and in each result. All eight paintings match Manjushri’s counts exactly.</p>
+
+        <h3>What was hard</h3>
+        <ul class="tight">
+          <li><b>Prompting was most of the work.</b> A style prompt with lotuses and haloes turned every sight into a serene deity: an untroubled old man, a dead man as a standing angel. We rewrote the prompts after Thai temple murals of the four sights, with negative prompts naming each one’s failure.</li>
+          <li><b>The model can’t count, or draw a candle without a flame.</b> The Dharma wheel kept getting too many spokes, so it starts from a real eight-spoked wheel drawing moved onto Manjushri’s colors, with some noise added, and the model paints from there. The third truth was first a candle just blown out, but the model always lit it. It became a fire extinguisher, putting out the first truth’s burning hut.</li>
+          <li><b>Size.</b> The sights are 1440 × 1440, about the most this model handles. Smaller, it lost faces, hands and the texture of the silk.</li>
+        </ul>
+
+        <h3>Laying it out on the fortune teller</h3>
+        <p>We folded a labeled sheet, opened it both ways, and drew where each picture goes, with an arrow for “up”. Sixteen regions tile the front: four outside squares for the sights, four inside squares for the truths, and eight triangles between them for the path. The Khmer words are set in the Moul typeface and rendered with a proper text shaper, since Khmer stacks letters above and below the line.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="col">
+      <h3>Credits and sources</h3>
+      <ul>
+        <li>3D head: <a href="https://sketchfab.com/3d-models/barack-obama-3010d6b0fdd843b397fa9e98437bc22a">“BARACK OBAMA” by louis</a> on Sketchfab, CC BY 4.0.</li>
+        <li>Cube Tessellation designed by Tristan Miller. Crane crease pattern solved with <a href="https://github.com/origamimagiro/flat-folder">Flat-Folder</a> by Jason Ku.</li>
+        <li>Manjushri: image courtesy of the <a href="https://rubinmuseum.org/collection/f1997-40-6/">Rubin Museum of Himalayan Art</a>, object F1997.40.6.</li>
+        <li>Annotations on the Kehinde Wiley portrait made with Gemini.</li>
+        <li>Kehinde Wiley, <em>Barack Obama</em>, 2018, National Portrait Gallery. Shown for commentary; never given to a model.</li>
+        <li>Dharma wheel start image: “Dharma Wheel.svg” by Shazz, Wikimedia Commons, GFDL 1.2 or later.</li>
+        <li>Moul typeface, SIL Open Font License.</li>
+        <li>Models: DeepFloyd IF, Stable Diffusion XL with ControlNet, Stable Diffusion 3.5 Medium, Stability’s ×4 upscaler, Real-ESRGAN.</li>
+        <li>Related work: <a href="https://dangeng.github.io/visual_anagrams/">Visual Anagrams</a> (Geng, Park and Owens, CVPR 2024), Factorized Diffusion, Diffusion Illusions.</li>
+      </ul>
+      <p>Folded Illusions, CS180 final project, Fall 2026. Team 7: Rath, Akhil, Krish and Bryan.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Tabs: click, arrow keys, and a URL hash like #obama-inspiration that opens the right tab.
+const lists = [...document.querySelectorAll('[role=tablist]')];
+function select(tab, focus) {
+  const list = tab.closest('[role=tablist]');
+  for (const t of list.querySelectorAll('[role=tab]')) {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+  }
+  if (focus) tab.focus();
+}
+for (const list of lists) {
+  const tabs = [...list.querySelectorAll('[role=tab]')];
+  list.addEventListener('click', e => {
+    const t = e.target.closest('[role=tab]'); if (!t) return;
+    select(t); history.replaceState(null, '', '#' + t.getAttribute('aria-controls'));
+  });
+  list.addEventListener('keydown', e => {
+    const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    const j = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1}[e.key];
+    if (j === undefined) return;
+    e.preventDefault(); select(tabs[(j + tabs.length) % tabs.length], true);
+  });
+}
+function fromHash() {
+  const id = decodeURIComponent(location.hash.slice(1)); if (!id) return;
+  const tab = document.getElementById(id + '-tab');
+  if (tab) { select(tab); tab.closest('section').scrollIntoView(); }
+}
+addEventListener('hashchange', fromHash); fromHash();
+</script>
+</body>
+</html>
