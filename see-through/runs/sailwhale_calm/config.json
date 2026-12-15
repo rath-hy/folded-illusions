@@ -1,0 +1,50 @@
+{
+  "prompts": [
+    "an oil painting of a small sailboat on the ocean at sunset, dramatic sky, low sun on the horizon, golden reflections on dark blue water, high contrast, visible brushstrokes",
+    "an oil painting of a blue whale swimming underwater, side view, facing left, deep blue body, pale grooved belly, small dark eye, soft light rays, visible brushstrokes, on a plain black background"
+  ],
+  "negative": "picture frame, frame, border, framed, canvas edge, mat, text, letters, watermark, signature, blurry, low quality, collage, grid, split screen",
+  "steps": 30,
+  "guidance": 8.5,
+  "res": 384,
+  "sheet_mult": 2,
+  "s_min": 0.05,
+  "exposure": "fixed",
+  "expo_base": 0.65,
+  "solve_iters": 25,
+  "final_solve_iters": 300,
+  "lr": 0.08,
+  "weights": [
+    1.0,
+    1.5
+  ],
+  "mode": "joint",
+  "proj_start": 1.0,
+  "proj_skip": 9,
+  "rho_min": 0.0,
+  "latent_delta": true,
+  "warm_iters": 150,
+  "eps_mode": "model",
+  "jitter": 0.0,
+  "strength": 1.0,
+  "init_gray": -1.0,
+  "background": 0.0,
+  "anchor_gamma": 0.6,
+  "anchor_floor": 0.0,
+  "top_w": 0.0,
+  "anchor_view": 1,
+  "anchor_path": "outputs/whale_s0_calm/view_whale.png",
+  "init_sheet": "outputs/whalescene_a/sheet.pt",
+  "eta": 0.3,
+  "seed": 0,
+  "snapshot_every": 5,
+  "folds": [
+    "whale_unfolded",
+    "whale"
+  ],
+  "gains": [
+    1.0,
+    2.9939863543947753
+  ],
+  "seconds": 0.0
+}

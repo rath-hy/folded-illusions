@@ -498,6 +498,120 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
   </div>
 </section>
 
+<!-- ───────────────────────── THE WHALE (worked in simulation, not in print) ───────────────────────── -->
+<section class="piece" id="whale">
+  <div class="wrap">
+    <div class="num">One that didn’t work</div>
+    <h2>The Whale Under the Sailboat</h2>
+    <p class="sub">A see-through sheet that should fold into a hidden whale. It does on screen. It doesn’t in print.</p>
+    <div role="tablist" aria-label="The Whale Under the Sailboat">
+      <button role="tab" id="whale-description-tab" aria-controls="whale-description" aria-selected="true">Description</button>
+      <button role="tab" id="whale-implementation-tab" aria-controls="whale-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+      <button role="tab" id="whale-problems-tab" aria-controls="whale-problems" aria-selected="false" tabindex="-1">What went wrong</button>
+    </div>
+
+    <div role="tabpanel" id="whale-description" aria-labelledby="whale-description-tab">
+      <div class="split">
+        <figure><img src="img/whale_film_flat.jpg" alt="The printed sheet on clear film, held as a diamond on a lit screen: a sailboat at sunset" width="900" height="900"><figcaption>The real print on clear film, flat on a lit screen. The sailboat shows.</figcaption></figure>
+        <div>
+          <p>This one started from the rotation overlays in <a href="https://diffusionillusions.com/">Diffusion Illusions</a>: two printed transparencies that show a new picture when you stack them. We wanted the same trick from a single sheet. Print on see-through paper, fold it, and the sheet stacks on top of itself. Light coming through picks up the print on every layer.</p>
+          <p>Flat, the sheet is a sailboat at sunset. Fold it into an origami whale and hold it up to a light, and the layers are supposed to add up to a whale: the one that was under the boat the whole time.</p>
+          <p>It was also meant to get around a problem from the crane. On normal paper, anything you see on the folded model is sitting on the flat sheet too, so it can’t really be hidden. With light going through several layers, no single layer has to carry the whale.</p>
+          <p>That’s the idea, and in simulation it works. In real life it didn’t. We printed it twice, on vellum and on clear film. Both times the flat sheet showed the sailboat, and the folded whale showed the colours of its top layer and nothing else. The third tab has the photos and what we measured.</p>
+        </div>
+      </div>
+      <figure class="paper"><img src="img/whale_sim.jpg" alt="Three simulated views of the same sheet: a sailboat at sunset when flat, colourful patches when folded with no light behind, and a grey whale with an eye and throat stripes when folded with light behind" width="1300" height="422"></figure>
+      <figcaption style="margin-top:-18px">What the simulation says should happen. Left: flat, with light behind. Middle: folded with no light behind, so only the top layer shows. Right: folded with light behind, with the brightness turned up so it shows on a screen.</figcaption>
+      <figure class="narrow"><img src="img/whale_film_folded.jpg" alt="The clear film print folded into the whale shape on a lit screen, held by a hand: bands of blue, yellow and red, and no whale picture" width="1000" height="778"><figcaption>What actually happened: the film print folded into the whale, on the same screen. Bands of colour, no whale.</figcaption></figure>
+      <p class="small muted">The three-panel row is simulated. The other two pictures are photos of a real print, folded by hand.</p>
+    </div>
+
+    <div role="tabpanel" id="whale-implementation" aria-labelledby="whale-implementation-tab" hidden>
+      <div class="col">
+        <h4>One printed sheet that has to be two pictures</h4>
+        <p>The model is Stable Diffusion 1.5, used as is. Nothing is trained. The only thing we solve for is the printed sheet. All of it ran on a two-core CPU with no GPU, which is why the pictures are 384 pixels wide and each run took about five minutes.</p>
+
+        <h3>Folding on the computer</h3>
+        <p>A fold is a mirror flip across the crease. To draw a folded view, we take each pixel of the view, undo the folds to find every spot of the flat sheet that ends up stacked there, and multiply how much light each of those spots lets through. Every step of that can be differentiated, so we can run it backwards and ask what the sheet has to look like to give a certain folded picture.</p>
+        <p>Real origami doesn’t fold the whole sheet every time. The whale has flaps, and a fin fold moves only one of them. So the simulator keeps the paper as a set of flat pieces, and each piece remembers which folds have moved it.</p>
+        <div class="stats"><div><b>7</b>folds: kite base, head, in half, two fins, tail</div><div><b>2 to 8</b>layers of paper, depending on the spot</div><div><b>3.5</b>layers on average</div></div>
+      </div>
+      <figure class="paper"><img src="img/whale_steps.jpg" alt="An eight-step folding guide for the whale, drawn on the printed sheet, with fold lines and arrows" width="1300" height="827"><figcaption style="color:#555">The folding guide we made to go with the print. Its pictures are simulated.</figcaption></figure>
+
+      <div class="col">
+        <h3>The sampler</h3>
+        <p>Each view gets its own prompt: an oil painting of a small sailboat at sunset for the flat sheet, and an oil painting of a blue whale for the folded one. Then, at every denoising step:</p>
+      </div>
+      <ol class="flow loop" style="--n:4">
+        <li><b>Denoise each view.</b>Stable Diffusion guesses the finished picture for the flat view and for the folded view, each from its own prompt.</li>
+        <li><b>Solve for one sheet.</b>Find the single printed sheet whose flat view and folded view come closest to those two guesses.</li>
+        <li><b>Fold it.</b>Run that sheet through the fold simulator to see what the two views really look like.</li>
+        <li><b>Feed it back.</b>Move each view toward what the sheet can really show, then take the next step.</li>
+      </ol>
+      <div class="col">
+        <p>What it took to get a clean result on screen:</p>
+        <ul class="tight">
+          <li><b>Whale first.</b> Generating both pictures together gave mush. So we generate the whale alone in its folded shape, lock it, and then generate the sailboat around it.</li>
+          <li><b>Hold the sheet as a diamond.</b> Folding the whale in half forces the flat sheet to be mirror-symmetric along one diagonal. Held square, that mirror line cuts diagonally across the scene and smears it. Held as a diamond, it runs straight up the middle, and a sailboat seen head-on is already symmetric.</li>
+          <li><b>Black around the paper.</b> At first the thin parts of the fold rendered as white as the light around them, and the model treated them as background. Making everything outside the paper black fixed that.</li>
+          <li><b>The eye.</b> A teammate said the whale looked goofy. It had a white-ringed eye that seemed to be rolling. We repainted the eye and re-solved only the part of the sheet that lands there, about 1% of it.</li>
+        </ul>
+
+        <h3>Is it the folding or the light?</h3>
+        <p>A teammate asked this about an earlier version that folded into a fox: how much of the hidden picture do you get from folding alone, with no light going through? So we also render the fold with no light behind it, where you see only the top layer, and compare both renders with the picture we were aiming for. For the fox, folding alone already gave most of it (r² of 0.72, against 0.98 with light). For the whale it gives less than half (0.42, against 0.88 with light). So the light is doing real work, but the top layer still gives away more than we wanted.</p>
+        <p class="note">Everything in this tab is simulation. None of these numbers come from a real print. The code, the print files and our photos are in the <a href="https://github.com/rath-hy/folded-illusions/tree/main/see-through">see-through</a> folder.</p>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="whale-problems" aria-labelledby="whale-problems-tab" hidden>
+      <div class="col">
+        <h4>Two real prints, and neither one showed the whale</h4>
+
+        <h3>First print: vellum</h3>
+        <p>We printed the sheet on translucent vellum with an inkjet printer and folded it by hand. Held up to the sky, and on a tablet screen, it was a dark folded shape showing the colours of its top layer.</p>
+      </div>
+      <figure class="narrow" style="max-width:340px"><img src="img/whale_vellum_folded.jpg" alt="The folded vellum whale on a lit tablet screen in a dark room: a dark shape with a few patches of colour, above a row of grey squares" width="800" height="1067"><figcaption>The vellum print, folded, on a lit screen in a dark room. The grey squares at the bottom are there for measuring.</figcaption></figure>
+      <div class="col">
+        <p>The simulator was built on guesses about paper and ink, so after this we measured them. A tablet shows a row of grey squares of known brightness next to the paper. A photo of both tells you how much light the paper lets through, whatever the phone camera does to the picture.</p>
+      </div>
+      <figure class="narrow"><img src="img/whale_calibration.jpg" alt="A tablet in a dark room showing a row of grey squares and three white squares covered by one, two and four layers of blank vellum" width="1000" height="548"><figcaption>Measuring blank vellum: one, two and four layers over a white screen, with grey squares of known brightness above them.</figcaption></figure>
+      <div class="col">
+        <div class="stats"><div><b>52%</b>of the light gets through one layer</div><div><b>23.5%</b>through two</div><div><b>11.8%</b>through four</div></div>
+        <p>Three things were wrong on our side:</p>
+        <ul class="tight">
+          <li><b>The paper.</b> The simulator treated blank vellum as perfectly clear. One layer blocks about half the light.</li>
+          <li><b>The design was far too dark.</b> It makes its greys by stacking strong opposite colours, like blue over yellow. Our renders turned the brightness up so we could see the result, and that hid how little light was left: about half a percent of the light behind it. On the real fold we measured about 1.8%, and some of that is probably glare in the camera.</li>
+          <li><b>Light from the front.</b> With that little coming through, what you see is room light bouncing off the top layer. We think this is the main reason the fold looks like its top layer and nothing else.</li>
+        </ul>
+        <p>The whale is in there, though. Turn our dark-room photo up about 20 times and the stripes on the head and the eye show up where the design put them. The body stays too dark to read.</p>
+      </div>
+      <figure><img src="img/whale_vellum_bright.jpg" alt="On the left, a brightened photo of the folded vellum whale with faint grey stripes and an eye on the head. On the right, the simulated whale" width="1200" height="511"><figcaption>Left: our photo of the vellum whale on a lit screen in a dark room, brightened about 20 times. Right: what the simulation said it would look like.</figcaption></figure>
+
+      <div class="col">
+        <h3>Second print: clear film</h3>
+        <p>Clear film has no white surface for light to bounce off, so we lightened the design a little and had a print shop put it on transparency film. Flat, the sailboat looks good. Folded, there’s still no whale, and this time the problem runs the other way: the film print lets too much light through. In our photo the folded film passes about 22% of the light, where the design counted on the stack dropping to a few percent. The layers never get dark enough to draw anything. We hadn’t measured the print shop’s printer either.</p>
+
+        <h3>What we’d do differently</h3>
+        <p>Measure the paper and the printer first, and put those numbers into the simulator before generating anything. We only measured after the first print had failed. We did try one brighter design for the vellum afterwards. The whale came out about six times brighter in simulation, but the flat sheet had to be printed so pale that the sailboat washed out, and we never printed it.</p>
+
+        <h3>What did work: black and clear</h3>
+        <p>After that we tried the <a href="https://github.com/rath-hy/folded-illusions/tree/main/schrodingers-box">Schrödinger’s box</a> idea from elsewhere in this project, which is visual cryptography (Naor and Shamir, 1994). There are no shades at all. Every cell is black or clear, and light only gets through where two layers are both clear.</p>
+        <p>Ours is one strip of clear film that folds into a square tube, about 6 cm wide and 18 cm tall. Squash it flat one way against a light and you get a sailboat. Squash it the other way and you get a whale’s tail. Each wall of the tube is used in both pictures, and that only works out if both pictures are mirror-symmetric, which is why it’s a tail and not a whole whale. There’s no diffusion model in this one. The two pictures are small silhouettes drawn in code.</p>
+      </div>
+      <figure class="narrow"><img src="img/box_strip.jpg" alt="The printed strip of clear film lying flat on a lit screen: rows of short black bars that look like static" width="1000" height="693"><figcaption>The printed strip, unfolded, on a lit screen. Static.</figcaption></figure>
+      <div class="row">
+        <figure><img src="img/box_sailboat.jpg" alt="Three panels: a photo of the flattened tube that looks like static, an averaged and blurred version showing a rough sailboat, and the intended sailboat silhouette" width="1200" height="565"><figcaption>Squashed one way: sailboat.</figcaption></figure>
+        <figure><img src="img/box_whale_tail.jpg" alt="Three panels: a photo of the flattened tube with a faint Y shape, an averaged and blurred version showing a clear whale tail, and the intended whale tail silhouette" width="1200" height="565"><figcaption>Squashed the other way: whale tail.</figcaption></figure>
+      </div>
+      <p class="small muted" style="margin-top:14px">In each set of three: one real photo, straightened and cropped, with the hand and the weight holding it down covered by grey patches. Then several photos averaged, blurred and with the contrast pushed (10 for the sailboat, 4 for the tail). Then the picture we were going for.</p>
+      <div class="col">
+        <p>It worked, faintly. In the photos the whale tail is about 1.6 to 1.8 times brighter than its background and the sailboat about 1.3 times. We had predicted 3.5. The two layers of film bow apart, so they don’t line up everywhere. Up close a single photo looks like static with a patch of sharper black and white. Averaging and blurring the photos, which is roughly what your eye does from across a room, brings the shapes out. To get those numbers we straightened each photo and nudged the crop until it lined up best with the intended picture, so treat them as rough.</p>
+        <p class="note">Everything in this tab comes from real prints and photos, unless a caption says simulation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <div class="col">
@@ -511,6 +625,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
         <li>Dharma wheel start image: “Dharma Wheel.svg” by Shazz, Wikimedia Commons, GFDL 1.2 or later.</li>
         <li>Moul typeface, SIL Open Font License.</li>
         <li>Models: DeepFloyd IF, Stable Diffusion XL with ControlNet, Stable Diffusion 3.5 Medium, Stability’s ×4 upscaler, Real-ESRGAN.</li>
+        <li>The whale: Stable Diffusion 1.5 with the TAESD decoder. It started from the rotation overlays in <a href="https://diffusionillusions.com/">Diffusion Illusions</a> (Burgert et al.). The squeeze tube uses visual cryptography (Naor and Shamir, 1994).</li>
         <li>Related work: <a href="https://dangeng.github.io/visual_anagrams/">Visual Anagrams</a> (Geng, Park and Owens, CVPR 2024), Factorized Diffusion, Diffusion Illusions.</li>
       </ul>
       <p>Folded Illusions, CS180 final project, Fall 2026. Team 7: Rath, Akhil, Krish and Bryan.</p>

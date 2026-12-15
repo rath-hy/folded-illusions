@@ -1,0 +1,13 @@
+{
+  "mm": 0.4,
+  "hf_before": 0.1976,
+  "hf_after": 0.1696,
+  "misfold_1mm_psnr_before": {
+    "whale_unfolded": null,
+    "whale": 17.26
+  },
+  "misfold_1mm_psnr_after": {
+    "whale_unfolded": 26.13,
+    "whale": 22.35
+  }
+}

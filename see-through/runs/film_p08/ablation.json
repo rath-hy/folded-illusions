@@ -1,0 +1,31 @@
+{
+  "subject": "a whale",
+  "scene": "a sailboat at sunset",
+  "clip_subject": {
+    "unfolded": 0.21162426471710205,
+    "folded_frontlit": 0.23807361721992493,
+    "folded_backlit": 0.23701757192611694
+  },
+  "clip_scene": {
+    "unfolded": 0.23697465658187866,
+    "folded_frontlit": 0.17562983930110931,
+    "folded_backlit": 0.18724830448627472
+  },
+  "p_subject": {
+    "unfolded": 0.06322775781154633,
+    "folded_frontlit": 0.04613819345831871,
+    "folded_backlit": 0.05701470002532005
+  },
+  "clip_image_sim_to_target": {
+    "unfolded": 0.7099785804748535,
+    "folded_frontlit": 0.7954490184783936,
+    "folded_backlit": 0.8880941867828369
+  },
+  "match_r2_to_target": {
+    "folded_frontlit": 0.41815919813497415,
+    "folded_backlit": 0.8262306712125336
+  },
+  "leak_corr_unfolded": 0.5142751652493301,
+  "top_layer_corr": 0.6099024069441296,
+  "top_layer_r2": 0.3719809459962426
+}
