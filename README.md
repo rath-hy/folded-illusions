@@ -11,6 +11,7 @@ Team onboarding doc: [Folded Illusions: Team Onboarding](https://claude.ai/artif
 | Multi-view diffusion | Crane: one picture flat, another on each wing | `fold-map/illusions.ipynb`, `fold-map/factorized_illusions.ipynb`, `fold-map/ambiguous_illusions.ipynb` | One print trial: the fox read well, the owl barely showed. Hiding the wings' pictures failed. Ambiguous pictures that folding resolves work better: arcimboldo gave a cicada that belongs to the flat scene, and with the XL model the plain average gave the final print: a koi and a red sun over Tokyo |
 | Folding story | A new picture at each folding stage | `fold-map/story.ipynb`, `fold-map/story_more_pixels.ipynb` | Pipeline runs, no satisfying result yet |
 | Anamorphosis | Holbein's face centered on a cube corner | `fold-map/cube_anamorphosis.ipynb` | Printed and folded; looks good by eye, error not measured |
+| Anamorphosis from any angle | Photograph a folded calibration sheet from anywhere, print a picture that appears from that spot | `any-angle/any_angle.ipynb` | Simulation, plus one real photo of the old board: per-face sheet not printed yet. Recovers bowed simulated cubes to about a pixel, and keeps reading faces at distances where the plain ChArUco board loses them |
 | Same pixels | Buddhist imagery on a fortune teller | `same-pixels/same_pixels.ipynb` | Method works on flat images, nothing folded yet |
 | Visual cryptography | Schrödinger's box on the seamless cube | `schrodingers-box/schrodingers_box.ipynb` | Notebook covers an older hinged-box design; needs rebuilding |
 | Cubism | One subject from three viewpoints on a cube tessellation, one per cube axis | `cubism/cubism.ipynb` | Virtual demo only: the finished model's faces as ideal squares, no paper or visibility map yet |
@@ -27,6 +28,7 @@ fold-map/           visibility maps, diffusion on folds, anamorphosis
   charuco pics/     input photos and pictures
   crane_pics/       photos of real folds
   prints/           A4 PDFs, including the ChArUco board
+any-angle/          per-face calibration sheets, recovery from any viewpoint, pictures on folds
 same-pixels/        same-pixels method (Stable Diffusion 3.5)
 schrodingers-box/   visual cryptography
 cubism/             one subject from three viewpoints on a cube tessellation
