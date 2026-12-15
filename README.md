@@ -15,6 +15,7 @@ Team onboarding doc: [Folded Illusions: Team Onboarding](https://claude.ai/artif
 | Same pixels | Buddhist imagery on a fortune teller | `same-pixels/same_pixels.ipynb` | Method works on flat images, nothing folded yet |
 | Visual cryptography | Schrödinger's box on the seamless cube | `schrodingers-box/schrodingers_box.ipynb` | Notebook covers an older hinged-box design; needs rebuilding |
 | Cubism | One subject from three viewpoints on a cube tessellation, one per cube axis | `cubism/cubism.ipynb` | Virtual demo only: the finished model's faces as ideal squares, no paper or visibility map yet |
+| See-through sheet | One translucent sheet: a sailboat flat, a whale when folded and held to a light | `see-through/scripts/run.py`, `see-through/scripts/squeeze_box.py` | Works in simulation. Two real prints (vellum, clear film): the flat sailboat shows, the folded whale doesn't. A black-and-clear squeeze tube on clear film shows both its pictures, faintly |
 
 ## Layout
 
@@ -32,6 +33,7 @@ any-angle/          per-face calibration sheets, recovery from any viewpoint, pi
 same-pixels/        same-pixels method (Stable Diffusion 3.5)
 schrodingers-box/   visual cryptography
 cubism/             one subject from three viewpoints on a cube tessellation
+see-through/        one translucent sheet whose folded layers multiply light, and the squeeze tube
 tests/              smoke tests and repo rules, run on every pull request
 ```
 
