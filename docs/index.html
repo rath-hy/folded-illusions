@@ -47,6 +47,15 @@ header{padding:clamp(56px,10vw,120px) 0 40px}
 .trio .t{font-size:20px;font-weight:500;letter-spacing:-.01em;margin-top:14px}
 .trio .s{font-size:15px;color:var(--muted)}
 
+/* contents */
+.toc{display:grid;grid-template-columns:repeat(3,minmax(0,max-content));gap:20px clamp(28px,5vw,64px);margin-top:44px;padding-top:24px;border-top:1px solid var(--line);font-size:15.5px}
+.toc .h{font:600 12.5px/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+.toc ol{list-style:none;padding:0;margin:0}
+.toc li{margin:5px 0}
+.toc a{text-decoration:none;color:var(--ink)}
+.toc .h a{color:inherit}
+.toc a:hover{text-decoration:underline}
+.toc .n{color:var(--muted);display:inline-block;min-width:2.2em}
 /* intro */
 .intro{border-top:1px solid var(--line);padding:56px 0}
 .headsup{font-size:15px;color:var(--muted);border-left:2px solid var(--gold);padding:2px 0 2px 14px;margin-bottom:28px;max-width:720px}
@@ -119,6 +128,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
 
 @media(max-width:820px){
   .trio{grid-template-columns:minmax(0,1fr)}
+  .toc{grid-template-columns:minmax(0,1fr)}
   .split{grid-template-columns:minmax(0,1fr)}
   .flow{grid-template-columns:minmax(0,1fr)}
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -138,6 +148,30 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
     <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan</p>
     <p class="tagline">What if we apply diffusion models to origami?</p>
     <p class="lede">Scroll down to see three of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before. After them come two methods we built along the way, and two experiments that failed.</p>
+    <nav class="toc" aria-label="Contents">
+      <div>
+        <div class="h">Pieces</div>
+        <ol>
+          <li><a href="#crane"><span class="n">I</span>The Land of the Rising Sun</a></li>
+          <li><a href="#obama"><span class="n">II</span>Cubist Obama</a></li>
+          <li><a href="#fortune"><span class="n">III</span>The Fortune Teller</a></li>
+        </ol>
+      </div>
+      <div>
+        <div class="h"><a href="#methods">Methods</a></div>
+        <ol>
+          <li><a href="#mapping">Where the Paper Goes</a></li>
+          <li><a href="#stories">Folded Stories</a></li>
+        </ol>
+      </div>
+      <div>
+        <div class="h"><a href="#failed">Failed experiments</a></div>
+        <ol>
+          <li><a href="#box">Schrödinger’s Box</a></li>
+          <li><a href="#whale">The Whale Under the Sailboat</a></li>
+        </ol>
+      </div>
+    </nav>
 
   </div>
 </header>
