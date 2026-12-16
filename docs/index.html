@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Folded Illusions</title>
-<meta name="description" content="Four sheets of paper whose pictures change when you fold them: a crane, a cubist Obama, a Buddhist fortune teller and a kaleidocycle that rolls through the seasons. A CS180 final project.">
+<meta name="description" content="Five sheets of paper whose pictures change when you fold them: a crane, a cubist Obama, a Buddhist fortune teller, a seasonal kaleidocycle, and multi-stage folded stories. A CS180 final project.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Moul&family=Noto+Sans+Khmer:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 <style>
 /* Night gallery: dark blue walls, moonlit ink, one pale-gold accent. Helvetica Neue throughout,
    Moul for the Khmer words as they are printed on the fortune teller. */
@@ -86,6 +89,9 @@ figcaption{font-size:14.5px;color:var(--muted);margin-top:10px;line-height:1.5}
 ul.tight,ol.tight{padding-left:22px;margin:0 0 16px}
 ul.tight li,ol.tight li{margin:6px 0}
 .note{font-size:15px;color:var(--muted);border-left:2px solid var(--line);padding-left:14px}
+.katex-display{background:var(--plinth);border:1px solid var(--line);border-radius:3px;padding:14px 16px;margin:16px 0 18px !important;overflow-x:auto;overflow-y:hidden}
+.katex{color:var(--ink);font-size:1.02em}
+code{font:14px/1.4 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;color:var(--gold)}
 
 /* the Buddhist terms */
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:22px 0 10px}
@@ -128,7 +134,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
     <h1>Folded Illusions</h1>
     <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan</p>
     <p class="tagline">What if we apply diffusion models to origami?</p>
-    <p class="lede">Scroll down to see four of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before.</p>
+    <p class="lede">Scroll down to see five of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before.</p>
 
   </div>
 </header>
@@ -498,6 +504,213 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
   </div>
 </section>
 
+<!-- ───────────────────────── 5. FOLDED STORIES ───────────────────────── -->
+<section class="piece" id="stories">
+  <div class="wrap">
+    <div class="num">V</div>
+    <h2>Folded Stories</h2>
+    <p class="sub">Multi-stage hidden scenes on one sheet: bird base, crane, yakko and pinwheel</p>
+    <div role="tablist" aria-label="Folded Stories">
+      <button role="tab" id="stories-description-tab" aria-controls="stories-description" aria-selected="true">Goal &amp; Showcase</button>
+      <button role="tab" id="stories-implementation-tab" aria-controls="stories-implementation" aria-selected="false" tabindex="-1">Final Algorithm</button>
+      <button role="tab" id="stories-examples-tab" aria-controls="stories-examples" aria-selected="false" tabindex="-1">More Examples</button>
+    </div>
+
+    <div role="tabpanel" id="stories-description" aria-labelledby="stories-description-tab">
+      <div class="col">
+        <h4>Goal</h4>
+        <p>Piece I paints a flat sheet and two crane wings. Here we push the same setup to multi-stage stories (flat sheet, then bird base, then crane) and other flat-foldable models (Yakko, Pinwheel), changing only the inference loop (no finetuning, no external CLIP model).</p>
+        <p>Piece I’s baseline sampler (DeepFloyd IF-M, uniform view averaging, fixed gray padding <code>bg = 0.7</code>, fixed <code>CFG = 7.0</code>) breaks on these folds in four ways: gray borders bleed onto the flat sheet, fold lines print as visible seams, large uncut flaps stamp hidden objects straight onto the flat sheet, and Stage II adds chalky noise.</p>
+        <p>Below are two same-prompt comparisons across different fold geometries: baseline on top, our final sampler on the bottom.</p>
+      </div>
+
+      <h3>1. Hatching <span class="muted small">· Bird Base + Crane</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (egg in a nest) &middot; 2. Bird Base (cracked eggshell) &middot; 3. Crane (baby chick). Top: baseline (IF-M). Bottom: ours.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_hatch_base_flat.jpg" alt="Baseline Hatching flat sheet showing white border wash and noise" width="512" height="512"><figcaption>Baseline &middot; Flat (egg in nest)</figcaption></figure>
+        <figure><img src="img/st_hatch_base_bird.jpg" alt="Baseline Hatching bird base showing a vertical white split through the eggshell" width="512" height="512"><figcaption>Baseline &middot; Bird Base (cracked shell)</figcaption></figure>
+        <figure><img src="img/st_hatch_base_crane.jpg" alt="Baseline Hatching crane showing a faded speckled yellow chick" width="512" height="512"><figcaption>Baseline &middot; Crane (baby chick)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_hatch_flat.jpg" alt="Final Hatching flat sheet: blue egg in a straw nest framed by blue flowers" width="512" height="512"><figcaption>Ours &middot; Flat (egg in nest)</figcaption></figure>
+        <figure><img src="img/st_hatch_bird.jpg" alt="Final Hatching bird base: cracked blue eggshell" width="512" height="512"><figcaption>Ours &middot; Bird Base (cracked shell)</figcaption></figure>
+        <figure><img src="img/st_hatch_crane.jpg" alt="Final Hatching crane: yellow baby chick among green leaves" width="512" height="512"><figcaption>Ours &middot; Crane (baby chick)</figcaption></figure>
+      </div>
+
+      <h3>2. Autumn Sanctuary <span class="muted small">· Yakko Front + Back</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (coastal village) &middot; 2. Yakko Front (red fox) &middot; 3. Yakko Back (crescent moon). Top: baseline (IF-M). Bottom: ours.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_yakko_base_flat.jpg" alt="Baseline Yakko flat sheet showing white left and right margins" width="512" height="512"><figcaption>Baseline &middot; Flat (coastal village)</figcaption></figure>
+        <figure><img src="img/st_yakko_base_front.jpg" alt="Baseline Yakko front fold showing a muddy fox" width="512" height="512"><figcaption>Baseline &middot; Yakko Front (red fox)</figcaption></figure>
+        <figure><img src="img/st_yakko_base_back.jpg" alt="Baseline Yakko back fold showing a washed-out yellow smudge" width="512" height="512"><figcaption>Baseline &middot; Yakko Back (crescent moon)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_yakko_flat.jpg" alt="Final Yakko flat sheet: twilight coastal village with golden stars in branches" width="512" height="512"><figcaption>Ours &middot; Flat (coastal village)</figcaption></figure>
+        <figure><img src="img/st_yakko_front.jpg" alt="Final Yakko front fold: seated red fox among cobalt ferns" width="512" height="512"><figcaption>Ours &middot; Yakko Front (red fox)</figcaption></figure>
+        <figure><img src="img/st_yakko_back.jpg" alt="Final Yakko back fold: golden crescent moon in a starry cobalt sky" width="512" height="512"><figcaption>Ours &middot; Yakko Back (crescent moon)</figcaption></figure>
+      </div>
+      <p class="note" style="margin-top:18px">All results in Section V are simulated from solved fold maps at 512 &times; 512. Want to run it yourself? Our standalone notebook is at <a href="https://github.com/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb"><code>fold-map/folded_stories.ipynb</code></a> (<a href="https://colab.research.google.com/github/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb">open in Colab</a>) and runs on a T4 GPU.</p>
+    </div>
+
+    <div role="tabpanel" id="stories-implementation" aria-labelledby="stories-implementation-tab" hidden>
+      <div class="col">
+        <h4>Problem setup</h4>
+        <p>A flat-foldable sheet $x_0 \in \mathbb{R}^{3 \times R \times R}$ defines $K$ views: the flat sheet ($i = 0$, $T_0 = I$) and $K - 1$ folds. Each fold $i \ge 1$ is a piecewise rigid map $T_i$ that gathers a visible pixel set $S_i \subset \{1, \dots, R^2\}$ onto a silhouette mask $M_i \in \{0, 1\}^{R \times R}$. For our main models, the folded supports are disjoint ($S_i \cap S_j = \varnothing$ for $i \neq j \ge 1$), forming a star graph around the flat sheet.</p>
+        <p>Our goal is to sample a single sheet from the <b>joint posterior</b> $p(x_0 \mid c_0, \dots, c_{K-1})$ consistent with all $K$ prompts at once. Assuming view captions are conditionally independent given the sheet, Bayes’ rule writes this joint as the sheet prior times the per-view likelihoods:</p>
+        $$p(x_0 \mid c_0, \dots, c_{K-1}) \;\propto\; p(x_0)\prod_{i=0}^{K-1} p(c_i \mid T_i x_0) \;=\; p(x_0)\prod_{i=0}^{K-1} \frac{p(T_i x_0 \mid c_i)}{p(T_i x_0)}$$
+        <p>A pretrained diffusion model only gives single-view noisy marginals $p_t(T_i x_t \mid c_i)$, never the joint. Standard multi-view diffusion approximates the joint score at step $t$ by taking a convex average of per-view CFG noise predictions pulled back through $T_i^\top$ (a tempered geometric mean $\propto \prod_i p_t(T_i x_t \mid c_i)^{\alpha_i}$ with $\sum_i \alpha_i = 1$). That surrogate differs from the true joint in two fundamental ways:</p>
+        <ul class="tight">
+          <li><b>Noisy-marginal mismatch ($t > 0$):</b> forward noising does not commute with multiplying densities, so $p_t(x_t \mid c_0, \dots, c_{K-1}) \neq \prod_i p_t(T_i x_t \mid c_i)^{\alpha_i}$.</li>
+          <li><b>Likelihood scaling and support overlap:</b> convex averaging keeps the prior weight at $1$ instead of multiplying $p(x_0)$ $K$ times, but dilutes each likelihood $p(c_i \mid T_i x_0)^{\alpha_i}$ and ignores how strongly $T_i$ couples pixels to the flat view.</li>
+        </ul>
+        <p>Our sampler runs sequentially on pixel-space <b>DeepFloyd IF-I-XL (4.3B)</b> and <b>IF-II-L (1.2B)</b> in under 12 GB VRAM. Each component below addresses one specific gap between per-view score averaging and the true joint:</p>
+      </div>
+
+      <figure><img src="img/st_fig_star_maps.png" alt="Sheet visibility maps and star-graph topologies for Bird Base plus Crane, Yakko, Pinwheel, and 4-Stage overlap failure" width="1872" height="923"><figcaption><b>Visibility maps and view-coupling graphs</b> solved from the crease patterns. Top: flat-sheet pixels visible in each fold, outlined by crease polygons. Bottom: coupling graphs with largest uncut facet $f_i$ and auto-calibrated CFG $w_i^{(1)}$. Bird+Crane, Yakko and Pinwheel form disjoint star graphs; adding Preliminary Base creates a $413$-pixel overlap with Bird Base (red).</figcaption></figure>
+
+      <div class="col">
+        <h3>1. Facet rigidity and guidance scale</h3>
+        <p>The joint posterior only has mass where the flat density $p(x_0 \mid c_0)$ and folded density $p(T_i x_0 \mid c_i)$ overlap. When a fold scatters the sheet into tiny triangles (Crane, Yakko), a coherent object in view $i$ looks like background texture when unfolded, so the overlap is wide and full CFG ($w_i = 7.0$) hides cleanly. When a fold leaves a large uncut flap (Bird Base, Pinwheel Front), $T_i$ acts locally like a rigid rotation and the overlap is narrow: over-sharpening $p(c_i \mid T_i x_0)^{w_i}$ collapses the joint onto a cutout stamped on the flat sheet.</p>
+        <p>Let $f_i \in (0, 1]$ be the area fraction of view $i$’s largest uncut polygon at $R = 64$ ($2.3\%$ on Yakko Front, $10.4\%$ on Bird Base, $25.0\%$ on Pinwheel Front). We turn $f_i$ into a rigidity score $s_i$ that lowers guidance and blends the fold’s T5 embedding toward $c_0$ during early layout steps ($k < 18$) so both views settle into a shared mode:</p>
+        $$s_i = \operatorname{clip}\!\left(\frac{f_i - 0.035}{0.10},\; 0,\; 1\right), \qquad w_i^{(1)} = 7.0 - 2.0\,s_i, \qquad w_i^{(2)} = 3.7 - 0.8\,s_i$$
+        $$\tilde{c}_i(k) = \big(1 - \lambda_i(k)\big)\,c_i + \lambda_i(k)\,c_0, \qquad \lambda_i(k) = 0.28\,s_i\,\mathbf{1}[s_i > 0.25]\!\left(1 - \frac{k}{18}\right)$$
+        <p>Stage I ($50$ DDPM steps) ramps each view linearly from $4.0$ to $w_i^{(1)}$ over $k \in [0, 15]$ using CFG against a shared negative prompt $c_{\text{neg}}$ (blank margins, speckles, borders, text):</p>
+        $$\hat{\epsilon}_i = \epsilon_\theta(v_i, t, c_{\text{neg}}) + w_i(k)\,\big(\epsilon_\theta(v_i, t, \tilde{c}_i) - \epsilon_\theta(v_i, t, c_{\text{neg}})\big)$$
+
+        <h3>2. Padding, area weighting and RePaint</h3>
+        <p>To evaluate $p_t(T_i x_t \mid c_i)$, off-paper pixels ($1 - M_i$) must be filled before calling the UNet. Fixed gray padding ($b = 0.7$) creates a bright step edge along $\partial M_i$ that leaks onto the flat borders. Instead, we pad with an EMA of each particle’s Tweedie mean $\hat{x}_0 = (x_t - \sqrt{1 - \bar{\alpha}_t}\,\hat{\epsilon})/\sqrt{\bar{\alpha}_t}$ at the matching noise level $\bar{\alpha}_t$:</p>
+        $$\begin{aligned}
+          \bar{b} &\leftarrow 0.75\,\bar{b} + 0.25\,\operatorname{clip}\!\big(\operatorname{mean}_{h,w}(\hat{x}_0),\, -0.45,\, 0.45\big), \\
+          v_i &= M_i \odot T_i(x_t) + (1 - M_i) \odot \big(\sqrt{\bar{\alpha}_t}\,\bar{b} + \sqrt{1 - \bar{\alpha}_t}\,\eta_{\text{bg}}\big)
+        \end{aligned}$$
+        <p>Because $|S_i| \ll R^2$, equal weights $\alpha_i$ let the flat term drown out small folds. Weighting by $r_i^{-\gamma_k}$ with $r_i = |S_i| / \min_j |S_j|$ balances the folded likelihoods during layout ($\gamma_k$ peaks at $0.55$ at $25\%$ progress after $3$ flat-only steps) and decays to $0.05$ so the flat prior cleans up fine texture:</p>
+        $$\epsilon_{\text{sheet}}(p) = \frac{\sum_{i:\, p \in S_i} r_i^{-\gamma_k}\, m_i(p)\, (T_i^\top \hat{\epsilon}_i)(p)}{\sum_{i:\, p \in S_i} r_i^{-\gamma_k}\, m_i(p)}$$
+        <p>Finally, because averaged per-view scores only approximate the true noisy joint score $\nabla \log p_t(x_t \mid c_0, \dots, c_{K-1})$, reverse steps drift off the joint manifold. At $k \in \{8, 14, 22\}$, we add one RePaint forward-noise jump back from $t_{k+1}$ to $t_k$ and re-denoise once, acting as a short MCMC correction that contracts drift back toward the joint support before edges harden.</p>
+      </div>
+
+      <figure><img src="img/st_fig_rigidity_schedule.png" alt="Left: Facet rigidity calibration curve mapping largest uncut facet fraction to Stage I CFG and early T5 blend for seven origami folds. Right: 50-step Stage I and 50-step Stage II schedule showing inverse-area weight, RePaint jumps, SMC resampling, and feathered Stage II handoff." width="1872" height="611"><figcaption><b>Left (A):</b> Largest uncut polygon $f_i$ mapped to Stage I guidance $w_i^{(1)}$ and early T5 blend $a_i$ across seven folds. <b>Right (B):</b> Full $50+50$-step schedule: flat warmup, inverse-area weighting $\gamma_k$, RePaint jumps ($k \in \{8, 14, 22\}$), SMC resampling ($k \in \{12, 20, 28\}$), and Stage II handoff.</figcaption></figure>
+
+      <div class="col">
+        <h3>3. Zero-CLIP SMC steering via Diffusion-ELBO</h3>
+        <p>Because local score averaging is both approximate and greedy, a single trajectory can get trapped where one view wins at another’s expense. Instead, we run $N$ particles in parallel ($N = 6$ on T4, $N = 8$ on A100) and resample at $k \in \{12, 20, 28\}$ with Sequential Monte Carlo scored by the UNet itself (no CLIP). By the diffusion ELBO, the denoising MSE gap under antithetic probes $\pm \eta$ at $t_{\text{probe}} = 500$ directly estimates each view’s log-likelihood ratio $\log \frac{p(v_i \mid c)}{p(v_i \mid \varnothing)} = \log p(c \mid v_i) - \log p(c)$:</p>
+        $$E_i(c) = \frac{1}{3|M_i|}\,\mathbb{E}_{\pm \eta}\!\Big[\big\|(\eta - \epsilon_\theta(v_i^n, t, \varnothing))\odot M_i\big\|_2^2 - \big\|(\eta - \epsilon_\theta(v_i^n, t, c))\odot M_i\big\|_2^2\Big]$$
+        <p>A true sample from the joint has high $E_i(c_i)$ when folded and high $E_0(c_0)$ when flat, but near-zero likelihood for $c_i$ when viewed flat. Because a single localized giveaway (like a stray eye or rocket nose) washes out in a spatial average, we penalize both the mean $L_{\text{mean}}$ and the worst $8 \times 8$ patch $L_{\text{pmax}}$ (stride $4$) of the per-pixel flat leakage map $L_i(x, y) = \big(\|\eta_0 - \epsilon_\theta(x^n, t, \varnothing)\|_2^2 - \|\eta_0 - \epsilon_\theta(x^n, t, c_i)\|_2^2\big)\,\mathbf{1}[(x,y) \in S_i]$, along with boundary seam $\operatorname{Seam}(\hat{x}_0)$:</p>
+        $$\begin{aligned}
+          \Phi &= \min_{i \ge 1} z(E_i) + 0.55\,z(E_0) + 0.65\,z(E_{\text{shared}}) \\
+               &\quad - 0.45\,z(L_{\text{mean}}) - 0.55\,z(L_{\text{pmax}}) - 0.55\,z(\operatorname{Seam}) + 35\min\!\big(0, \min_i E_i\big)
+        \end{aligned}$$
+        <p>We solve for softmax temperature $\tau$ so effective sample size $\operatorname{ESS} = N/2$ and apply systematic resampling, steering particles toward the true joint support. The same score at $t \in \{350, 550\}$ picks the final sheet.</p>
+
+        <h3>4. Pixel-space equivariance and Stage II upscaling</h3>
+        <p>Pulling per-view scores back through $T_i^\top$ assumes the score network respects the geometry of $T_i$. Origami rotates facets by $45^\circ$ and $135^\circ$ along diagonal creases; block-tokenized models like <b>SDXL</b> ($8 \times 8$ VAE) and <b>PixelDiT-1300M</b> ($16 \times 16$ patches) break across diagonal cuts, causing blur or vanished objects. Pixel-space $3 \times 3$ convolutions preserve local adjacency across arbitrary fold angles.</p>
+        <p>Stage II (<b>IF-II-L 1.2B</b>, $64 \to 256$, $50$ steps) runs at low conditioning noise (<code>noise_level = 75</code> instead of <code>250</code>) with dynamic thresholding ($0.995$) so it sharpens Stage I’s aligned joint sample instead of re-introducing high-noise divergence. Both $\hat{\epsilon}_i$ and the variance head share a $2$-pixel feathered mask $m_i(p)$, with $\gamma_k = 0.40\,\operatorname{clip}((0.88 - k/49)/0.28, 0, 1)$ holding folded shapes through $88\%$ of steps before finishing the flat surface.</p>
+        <p class="note" style="margin-top:20px">The full sampler is packaged as a standalone notebook at <a href="https://github.com/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb"><code>fold-map/folded_stories.ipynb</code></a> (<a href="https://colab.research.google.com/github/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb">open in Colab</a>). Pick a preset or enter your own prompts and run all cells on a T4, L4 or A100 GPU.</p>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="stories-examples" aria-labelledby="stories-examples-tab" hidden>
+      <div class="col">
+        <p style="margin-bottom:10px">We include <b>both good examples</b> (first four) and <b>bad examples</b> (last three) so you can see where our method works cleanly and where it still fails. Every block puts the baseline (<code>IF-M</code>, top row) above our final sampler (bottom row) on the exact same prompts.</p>
+      </div>
+
+      <h3>Arctic Aurora <span class="muted small">· Bird Base + Crane (good)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (arctic fjord &amp; northern lights) &middot; 2. Bird Base (iceberg spire) &middot; 3. Crane (polar bear). Top: baseline. Bottom: ours.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_arctic_base_flat.jpg" alt="Baseline Arctic Aurora flat sheet with bright gray border margins and visible fold seams" width="512" height="512"><figcaption>Baseline &middot; Flat (arctic fjord)</figcaption></figure>
+        <figure><img src="img/st_arctic_base_bird.jpg" alt="Baseline Arctic Aurora bird base iceberg spire" width="512" height="512"><figcaption>Baseline &middot; Bird Base (iceberg)</figcaption></figure>
+        <figure><img src="img/st_arctic_base_crane.jpg" alt="Baseline Arctic Aurora crane polar bear" width="512" height="512"><figcaption>Baseline &middot; Crane (polar bear)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_arctic_flat.jpg" alt="Final Arctic Aurora flat sheet: snowy arctic fjord beneath green and cyan northern lights" width="512" height="512"><figcaption>Ours &middot; Flat (arctic fjord)</figcaption></figure>
+        <figure><img src="img/st_arctic_bird.jpg" alt="Final Arctic Aurora bird base: jagged cyan and white glacial iceberg spire" width="512" height="512"><figcaption>Ours &middot; Bird Base (iceberg)</figcaption></figure>
+        <figure><img src="img/st_arctic_crane.jpg" alt="Final Arctic Aurora crane: white polar bear standing on an ice floe" width="512" height="512"><figcaption>Ours &middot; Crane (polar bear)</figcaption></figure>
+      </div>
+
+      <h3>Monarch Metamorphosis <span class="muted small">· Bird Base + Crane (good)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (wildflower meadow) &middot; 2. Bird Base (monarch caterpillar) &middot; 3. Crane (monarch butterfly). Top: baseline. Bottom: ours.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_monarch_base_flat.jpg" alt="Baseline Monarch flat sheet showing bright gray border wash" width="512" height="512"><figcaption>Baseline &middot; Flat (meadow)</figcaption></figure>
+        <figure><img src="img/st_monarch_base_bird.jpg" alt="Baseline Monarch bird base caterpillar" width="512" height="512"><figcaption>Baseline &middot; Bird Base (caterpillar)</figcaption></figure>
+        <figure><img src="img/st_monarch_base_crane.jpg" alt="Baseline Monarch crane butterfly" width="512" height="512"><figcaption>Baseline &middot; Crane (butterfly)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_monarch_flat.jpg" alt="Final Monarch flat sheet: green meadow with purple wildflowers and ferns" width="512" height="512"><figcaption>Ours &middot; Flat (meadow)</figcaption></figure>
+        <figure><img src="img/st_monarch_bird.jpg" alt="Final Monarch bird base: yellow and green striped monarch caterpillar on a stem" width="512" height="512"><figcaption>Ours &middot; Bird Base (caterpillar)</figcaption></figure>
+        <figure><img src="img/st_monarch_crane.jpg" alt="Final Monarch crane: orange monarch butterfly with black veins" width="512" height="512"><figcaption>Ours &middot; Crane (butterfly)</figcaption></figure>
+      </div>
+
+      <h3>Sakura Sanctuary <span class="muted small">· Yakko Front + Back (good)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (cherry blossoms &amp; bridge) &middot; 2. Yakko Front (red-crowned crane) &middot; 3. Yakko Back (rising sun). Top: baseline. Bottom: ours.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_sakura_base_flat.jpg" alt="Baseline Sakura flat sheet with white margin artifacts" width="512" height="512"><figcaption>Baseline &middot; Flat (blossom valley)</figcaption></figure>
+        <figure><img src="img/st_sakura_base_front.jpg" alt="Baseline Sakura Yakko front red-crowned crane" width="512" height="512"><figcaption>Baseline &middot; Yakko Front (crane)</figcaption></figure>
+        <figure><img src="img/st_sakura_base_back.jpg" alt="Baseline Sakura Yakko back rising sun" width="512" height="512"><figcaption>Baseline &middot; Yakko Back (rising sun)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_sakura_flat.jpg" alt="Final Sakura flat sheet: woodblock print of pink cherry blossoms and a vermilion bridge" width="512" height="512"><figcaption>Ours &middot; Flat (blossom valley)</figcaption></figure>
+        <figure><img src="img/st_sakura_front.jpg" alt="Final Sakura Yakko front: white Japanese red-crowned crane among cherry blossoms" width="512" height="512"><figcaption>Ours &middot; Yakko Front (crane)</figcaption></figure>
+        <figure><img src="img/st_sakura_back.jpg" alt="Final Sakura Yakko back: vermilion rising sun behind dark cedar branches" width="512" height="512"><figcaption>Ours &middot; Yakko Back (rising sun)</figcaption></figure>
+      </div>
+
+      <h3>Sunflower Windmill <span class="muted small">· Pinwheel Front + Back (good)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (Dutch sunflower hills) &middot; 2. Pinwheel Front (giant sunflower) &middot; 3. Pinwheel Back (Dutch windmill). Top: baseline. Bottom: ours.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_pinwheel_base_flat.jpg" alt="Baseline Sunflower Windmill flat sheet with white border margins" width="512" height="512"><figcaption>Baseline &middot; Flat (Dutch hills)</figcaption></figure>
+        <figure><img src="img/st_pinwheel_base_front.jpg" alt="Baseline Sunflower Windmill pinwheel front" width="512" height="512"><figcaption>Baseline &middot; Pinwheel Front (sunflower)</figcaption></figure>
+        <figure><img src="img/st_pinwheel_base_back.jpg" alt="Baseline Sunflower Windmill pinwheel back" width="512" height="512"><figcaption>Baseline &middot; Pinwheel Back (windmill)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_pinwheel_flat.jpg" alt="Final Sunflower Windmill flat sheet: folk-art golden Dutch hills with sunflowers and tulips" width="512" height="512"><figcaption>Ours &middot; Flat (Dutch hills)</figcaption></figure>
+        <figure><img src="img/st_pinwheel_front.jpg" alt="Final Sunflower Windmill pinwheel front: giant golden sunflower with round green-brown center" width="512" height="512"><figcaption>Ours &middot; Pinwheel Front (sunflower)</figcaption></figure>
+        <figure><img src="img/st_pinwheel_back.jpg" alt="Final Sunflower Windmill pinwheel back: red wooden Dutch windmill with four sails" width="512" height="512"><figcaption>Ours &middot; Pinwheel Back (windmill)</figcaption></figure>
+      </div>
+
+      <h3>Desert Bloom <span class="muted small">· Pinwheel Front + Back (bad: $25\%$ uncut flap)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (canyon &amp; bell tower) &middot; 2. Pinwheel Front (sunburst blossom) &middot; 3. Pinwheel Back (adobe bell tower). Baseline stamps a flat orange flower dead center and splits the back tower; ours keeps the canyon clean and the tower whole, but lowering CFG to avoid a sticker keeps Pinwheel Front looking like canyon rocks instead of a flower.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_desert_base_flat.jpg" alt="Baseline Desert Bloom flat sheet showing an orange flower stamped dead center" width="512" height="512"><figcaption>Baseline &middot; Flat (flower sticker)</figcaption></figure>
+        <figure><img src="img/st_desert_base_front.jpg" alt="Baseline Desert Bloom pinwheel front orange flower" width="512" height="512"><figcaption>Baseline &middot; Pinwheel Front (blossom)</figcaption></figure>
+        <figure><img src="img/st_desert_base_back.jpg" alt="Baseline Desert Bloom pinwheel back showing a split adobe tower" width="512" height="512"><figcaption>Baseline &middot; Pinwheel Back (split tower)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_desert_flat.jpg" alt="Final Desert Bloom flat sheet: terracotta canyon and adobe bell tower" width="512" height="512"><figcaption>Ours &middot; Flat (canyon)</figcaption></figure>
+        <figure><img src="img/st_desert_front.jpg" alt="Final Desert Bloom pinwheel front: canyon cactus terrace instead of a sunburst blossom" width="512" height="512"><figcaption>Ours &middot; Pinwheel Front (weak blossom)</figcaption></figure>
+        <figure><img src="img/st_desert_back.jpg" alt="Final Desert Bloom pinwheel back: intact terracotta adobe bell tower" width="512" height="512"><figcaption>Ours &middot; Pinwheel Back (bell tower)</figcaption></figure>
+      </div>
+
+      <h3>Space Journey <span class="muted small">· Bird Base + Crane (bad: text leak &amp; thin rings)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (river canyon) &middot; 2. Bird Base (space rocket) &middot; 3. Crane (ringed planet Saturn). Pairing “travel poster” with “canyon” leaked literal “CANYON” text into the sky (later fixed in $c_{\text{neg}}$), and Saturn’s thin rings break up across the crane’s six small triangles.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_space_base_flat.jpg" alt="Baseline Space Journey flat sheet with white border tears and noisy river canyon" width="512" height="512"><figcaption>Baseline &middot; Flat (river canyon)</figcaption></figure>
+        <figure><img src="img/st_space_base_bird.jpg" alt="Baseline Space Journey bird base rocket" width="512" height="512"><figcaption>Baseline &middot; Bird Base (rocket)</figcaption></figure>
+        <figure><img src="img/st_space_base_crane.jpg" alt="Baseline Space Journey crane smeared yellow planet" width="512" height="512"><figcaption>Baseline &middot; Crane (Saturn)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_space_flat.jpg" alt="Final Space Journey flat sheet showing unwanted CANYON poster text across the sky" width="512" height="512"><figcaption>Ours &middot; Flat (“CANYON” text leak)</figcaption></figure>
+        <figure><img src="img/st_space_bird.jpg" alt="Final Space Journey bird base rocket" width="512" height="512"><figcaption>Ours &middot; Bird Base (rocket)</figcaption></figure>
+        <figure><img src="img/st_space_crane.jpg" alt="Final Space Journey crane where Saturn's rings dissolve across facets" width="512" height="512"><figcaption>Ours &middot; Crane (rings lost)</figcaption></figure>
+      </div>
+
+      <h3>Four-Stage Sequence <span class="muted small">· Flat &rarr; Prelim &rarr; Bird &rarr; Crane (bad: $413$-pixel overlap)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (river hills) &middot; 2. Preliminary Base (hot air balloon) &middot; 3. Bird Base (rocket) &middot; 4. Crane (Saturn). Preliminary Base and Bird Base share $413$ pixels, breaking the disjoint star graph so the folded views interfere with each other.</p>
+      <div class="row" style="--n:4">
+        <figure><img src="img/st_4stage_base_v0.jpg" alt="Baseline 4-stage flat sheet river landscape" width="512" height="512"><figcaption>Baseline &middot; Flat (river hills)</figcaption></figure>
+        <figure><img src="img/st_4stage_base_v1.jpg" alt="Baseline 4-stage preliminary base hot air balloon" width="512" height="512"><figcaption>Baseline &middot; Prelim (balloon)</figcaption></figure>
+        <figure><img src="img/st_4stage_base_v2.jpg" alt="Baseline 4-stage bird base rocket" width="512" height="512"><figcaption>Baseline &middot; Bird (rocket)</figcaption></figure>
+        <figure><img src="img/st_4stage_base_v3.jpg" alt="Baseline 4-stage crane Saturn" width="512" height="512"><figcaption>Baseline &middot; Crane (Saturn)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:4;margin-top:16px">
+        <figure><img src="img/st_4stage_v0.jpg" alt="Final 4-stage flat sheet river landscape" width="512" height="512"><figcaption>Ours &middot; Flat (river hills)</figcaption></figure>
+        <figure><img src="img/st_4stage_v1.jpg" alt="Final 4-stage preliminary base hot air balloon" width="512" height="512"><figcaption>Ours &middot; Prelim (balloon)</figcaption></figure>
+        <figure><img src="img/st_4stage_v2.jpg" alt="Final 4-stage bird base degraded by 413-pixel overlap" width="512" height="512"><figcaption>Ours &middot; Bird (overlap)</figcaption></figure>
+        <figure><img src="img/st_4stage_v3.jpg" alt="Final 4-stage crane degraded" width="512" height="512"><figcaption>Ours &middot; Crane (Saturn)</figcaption></figure>
+      </div>
+
+      <p class="note" style="margin-top:24px">All images in Section V are simulated from solved fold maps. Try it yourself in <a href="https://github.com/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb"><code>fold-map/folded_stories.ipynb</code></a> (<a href="https://colab.research.google.com/github/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb">open in Colab</a>).</p>
+    </div>
+  </div>
+</section>
+
 <!-- ───────────────────────── THE WHALE (worked in simulation, not in print) ───────────────────────── -->
 <section class="piece" id="whale">
   <div class="wrap">
@@ -618,13 +831,13 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       <h3>Credits and sources</h3>
       <ul>
         <li>3D head: <a href="https://sketchfab.com/3d-models/barack-obama-3010d6b0fdd843b397fa9e98437bc22a">“BARACK OBAMA” by louis</a> on Sketchfab, CC BY 4.0.</li>
-        <li>Cube Tessellation designed by Tristan Miller. Crane crease pattern solved with <a href="https://github.com/origamimagiro/flat-folder">Flat-Folder</a> by Jason Ku.</li>
+        <li>Cube Tessellation designed by Tristan Miller. Crane, Yakko and Pinwheel crease patterns solved with <a href="https://github.com/origamimagiro/flat-folder">Flat-Folder</a> by Jason Ku.</li>
         <li>Manjushri: image courtesy of the <a href="https://rubinmuseum.org/collection/f1997-40-6/">Rubin Museum of Himalayan Art</a>, object F1997.40.6.</li>
         <li>Annotations on the Kehinde Wiley portrait made with Gemini.</li>
         <li>Kehinde Wiley, <em>Barack Obama</em>, 2018, National Portrait Gallery. Shown for commentary; never given to a model.</li>
         <li>Dharma wheel start image: “Dharma Wheel.svg” by Shazz, Wikimedia Commons, GFDL 1.2 or later.</li>
         <li>Moul typeface, SIL Open Font License.</li>
-        <li>Models: DeepFloyd IF, Stable Diffusion XL with ControlNet, Stable Diffusion 3.5 Medium, Stability’s ×4 upscaler, Real-ESRGAN.</li>
+        <li>Models: DeepFloyd IF (M, L and XL), Stable Diffusion XL with ControlNet, Stable Diffusion 3.5 Medium, NVIDIA PixelDiT-1300M (ablation), Stability’s ×4 upscaler, Real-ESRGAN.</li>
         <li>The whale: Stable Diffusion 1.5 with the TAESD decoder. It started from the rotation overlays in <a href="https://diffusionillusions.com/">Diffusion Illusions</a> (Burgert et al.). The squeeze tube uses visual cryptography (Naor and Shamir, 1994).</li>
         <li>Related work: <a href="https://dangeng.github.io/visual_anagrams/">Visual Anagrams</a> (Geng, Park and Owens, CVPR 2024), Factorized Diffusion, Diffusion Illusions.</li>
       </ul>
@@ -664,6 +877,20 @@ function fromHash() {
   if (tab) { select(tab); tab.closest('section').scrollIntoView(); }
 }
 addEventListener('hashchange', fromHash); fromHash();
+
+// Render LaTeX math strictly inside Section V (#stories) so "$40" in the intro is never touched.
+addEventListener('DOMContentLoaded', () => {
+  const sec = document.getElementById('stories');
+  if (sec && typeof renderMathInElement === 'function') {
+    renderMathInElement(sec, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      throwOnError: false
+    });
+  }
+});
 </script>
 </body>
 </html>
