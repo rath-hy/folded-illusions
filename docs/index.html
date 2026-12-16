@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Folded Illusions</title>
-<meta name="description" content="Three sheets of paper whose pictures change when you fold them: a crane, a cubist Obama and a Buddhist fortune teller. Plus the methods we built along the way and an experiment that failed. A CS180 final project.">
+<meta name="description" content="Three sheets of paper whose pictures change when you fold them: a crane, a cubist Obama and a Buddhist fortune teller. Plus the methods we built along the way and two experiments that failed. A CS180 final project.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Moul&family=Noto+Sans+Khmer:wght@400;600&display=swap">
@@ -137,7 +137,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
     <h1>Folded Illusions</h1>
     <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan</p>
     <p class="tagline">What if we apply diffusion models to origami?</p>
-    <p class="lede">Scroll down to see three of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before. After them come two methods we built along the way, and one experiment that failed.</p>
+    <p class="lede">Scroll down to see three of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before. After them come two methods we built along the way, and two experiments that failed.</p>
 
   </div>
 </header>
@@ -453,8 +453,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
     <h2>Where the Paper Goes</h2>
     <p class="sub">A general way to measure which parts of a folded sheet show from a viewpoint, and where each one lands</p>
     <div role="tablist" aria-label="Where the Paper Goes">
-      <button role="tab" id="mapping-goal-tab" aria-controls="mapping-goal" aria-selected="true">Goal</button>
-      <button role="tab" id="mapping-implementation-tab" aria-controls="mapping-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+      <button role="tab" id="mapping-goal-tab" aria-controls="mapping-goal" aria-selected="true">Description</button>
       <button role="tab" id="mapping-demo-tab" aria-controls="mapping-demo" aria-selected="false" tabindex="-1">Demonstration</button>
     </div>
 
@@ -463,17 +462,19 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
         <h4>One map behind every piece</h4>
         <p>Every piece on this page rests on the same kind of map. Choose the surface you want as your canvas and the spot you’ll look at it from. For every point you see from there, which point of the flat sheet is it, and which side of the paper? Which parts of the sheet are hidden? With that map, painting the view and painting the sheet become the same job.</p>
         <p>We found the map a different way for each piece, and each way worked only for that piece. The goal here was one method that works for any model, folded any way and seen from any angle.</p>
-        <h3>How we found the map before</h3>
+        <h3>Four ways we found it</h3>
       </div>
       <ol class="flow" style="--n:4">
         <li><b>Computing it.</b>For the crane, a solver works out from the crease pattern where every face lands and which lies on top. It only works for models that fold flat.</li>
         <li><b>A calibration board.</b>OpenCV’s ChArUco board, a checkerboard with a numbered marker in each white square, folded into the model and photographed. Each marker found says which patch of the sheet that is and how it turned.</li>
         <li><b>Label sheets.</b>For the cube tessellation and the fortune teller, a sheet with every cell and triangle labeled, folded and photographed. We read the labels to see which pieces of paper make each face.</li>
-        <li><b>Markers on every face.</b>The method in the next tab: the board’s idea, redesigned around the crease pattern so it works for any model and any angle.</li>
+        <li><b>Markers on every face.</b>The board’s idea, redesigned around the crease pattern so it works for any model and any angle.</li>
       </ol>
 
       <div class="col">
-        <h3>The Holbein cube</h3>
+        <h3>1. Computing it</h3>
+        <p>For the crane, Jason Ku’s solver Flat-Folder works out from the crease pattern where every face lands and which layer lies on top. That works only for models that fold flat, because only then does the crease pattern fix where everything goes. The crane section explains it in full.</p>
+        <h3>2. A calibration board: the Holbein cube</h3>
         <p>The board’s first real test was an anamorphosis, a picture that only looks right from one spot. We folded the board into Kunihiko Kasahara’s seamless cube and photographed one corner. The three faces in view turned out to be three 50 mm squares meeting at the center of the sheet. Fitting each face to its markers told us exactly where it sat in the photo, so we could print Holbein’s self-portrait skewed into an L. Folded, and seen with one eye from about 18 cm, it straightens out into the portrait. By eye it looked right; we never measured the error.</p>
       </div>
       <div class="row" style="--n:2">
@@ -482,25 +483,19 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       </div>
 
       <div class="col">
-        <h3>Label sheets</h3>
+        <h3>3. Label sheets</h3>
         <p>The board has limits. Creases cut its markers in half, a face too small for a whole marker gets none, and its small markers stop reading once the paper is small in the photo or seen at a slant. The cube tessellation and the fortune teller are made of many small faces, so for those we printed label sheets instead and read them by eye. They worked, but only by hand, one model at a time.</p>
       </div>
       <div class="row" style="--n:2">
         <figure><img src="img/obama_labels.jpg" alt="The folded label sheet along one axis, with faces outlined" width="750" height="1000"><figcaption>The cube tessellation’s label sheet, folded and seen along one axis, with the faces we read outlined.</figcaption></figure>
         <figure><img src="img/map_ft_labels.jpg" alt="A square grid of 64 cells, each split into four tinted triangles labeled A1 to H8, with the creases in purple" width="894" height="900"><figcaption>The fortune teller’s label sheet. Every cell is split into four tinted triangles labeled the right way up, so a folded face shows where it came from and how it turned.</figcaption></figure>
       </div>
-      <div class="col">
-        <p>The general method takes the board’s automatic reading and the label sheets’ fit to the crease pattern. Every face of the crease pattern gets its own small grid of markers, sized to that face, so no marker crosses a crease and every marker names its face. The next tab shows how it works.</p>
-      </div>
-    </div>
 
-    <div role="tabpanel" id="mapping-implementation" aria-labelledby="mapping-implementation-tab" hidden>
       <div class="col">
-        <h4>Measuring where the paper goes, from photos of the folded model</h4>
-        <p>For the crane we computed the fold map from the crease pattern. That works when a model folds flat, because the crease pattern then fixes exactly where every face lands. A kaleidocycle doesn’t fold flat. It moves, it’s glued by hand, and no two rings settle quite the same way. So, as with the cube tessellation, we measure the map instead. We fold the model once from a calibration sheet, photograph it in each pose we want to show, and work out which point of the sheet every pixel of each photo comes from.</p>
-        <p>Nothing in the method is specific to one model. Given any model’s crease pattern, the pipeline makes the calibration sheet, reads the photos and lays out the picture print. We ran it on a kaleidocycle, a Sonobe assembly and the crane.</p>
+        <h3>4. Markers on every face</h3>
+        <p>The general method combines the board’s automatic reading with the label sheets’ fit to the crease pattern. Fold the model once from a calibration sheet, photograph it in each pose you want to show, and work out which point of the sheet every pixel of each photo comes from. Nothing in it is specific to one model. Given any crease pattern, the pipeline makes the calibration sheet, reads the photos and lays out the picture print. We ran it on a kaleidocycle, a Sonobe assembly and the crane.</p>
 
-        <h3>The calibration sheet</h3>
+        <h4 style="margin-top:34px">The calibration sheet</h4>
         <p>The sheet is covered in <a href="https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html">ArUco markers</a>, small square codes a computer can find and read in a photo. Every marker has its own number, and the layout records which face it belongs to and where on that face it sits, so finding one marker locates its whole face.</p>
         <p>One board printed across the whole sheet would have markers cut in half by creases, so each face gets its own grid instead, shrunk by a small margin because folding is never exact. Each face takes the largest markers that still fit four of them, which gives big faces big markers that are easy to read. Markers along a face’s edges are stretched out to the crease and then checked to make sure none is warped too far to read. The back of the paper gets its own markers too, printed the right way round, so the sheet works whichever way it’s folded.</p>
         <p>The kaleidocycle takes two 200 mm sheets of 12 triangles each. With four markers on each side of every triangle, that comes to 192 markers, and the gray glue tabs come from the same crease pattern.</p>
@@ -508,7 +503,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       <figure class="paper narrow"><img src="img/kc_sheet.jpg" alt="One of the two calibration sheets, with three rows of four triangles, four markers on each triangle, and gray glue tabs" width="770" height="680"><figcaption style="color:#555">One of the two calibration sheets. Each row of four triangles folds into one tetrahedron.</figcaption></figure>
 
       <div class="col">
-        <h3>Reading a photo</h3>
+        <h4 style="margin-top:34px">Reading a photo</h4>
       </div>
       <ol class="flow" style="--n:4">
         <li><b>Find the markers.</b>Detect every marker in the photo. Its number names its face and its place on that face.</li>
@@ -519,7 +514,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       <div class="col">
         <p>In our two photos it read 40 and 46 markers and found every face that was showing. The winter pose and the spring pose each show 12 of the ring’s 24 triangles, and never the same ones, so each wreath gets paper of its own.</p>
 
-        <h3>Painting the print</h3>
+        <h4 style="margin-top:34px">Painting the print</h4>
         <p>Each wreath is centered on the model as it appears in its photo, scaled to cover most of it, and then made a quarter larger so the painting reaches the tips of the hexagon. Every point of the sheet that the photo shows takes the wreath’s color at that pixel. Running the measured map backwards is all it takes to paint the print.</p>
         <p>A refold never matches the calibration fold exactly, so each face’s color runs on past what the photo shows, following that face’s map. It stops at the face’s own edges and never spills onto a neighbor, a glue tab or the cut line. We started with 3 mm of this bleed, and it left a white triangle at a tip near the center hole that neither photo had seen. At 15 mm the triangle filled in.</p>
         <p>The print is double-sided, with a thin outline of every face wherever nothing is painted, so you can cut and score along it, and a guide shows which sheet goes where. Before printing, the pipeline renders the folded print from each photo’s viewpoint as a check.</p>
@@ -527,13 +522,13 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       <figure><img src="img/kc_compare.jpg" alt="On the left, the folded calibration sheet in the winter pose. On the right, the predicted look of the folded wreath print from the same spot" width="1200" height="680"><figcaption>Left, the calibration fold photographed in the winter pose. Right, the software’s prediction of the picture print, folded and seen from the same spot.</figcaption></figure>
 
       <div class="col">
-        <h3>Limits of the method</h3>
+        <h4 style="margin-top:34px">Limits of the method</h4>
         <p>Everything gets folded twice, once for calibration and once for the print. The picture only lands where the photo says if the second fold matches the first, and hand folds never match exactly.</p>
         <p>The markers also have to be readable. A face seen at a steep angle, or under glare or shadow, may show no marker the computer can read, and a face it can’t find gets no picture. Colors aren’t corrected for lighting either, so a face turned away from the light looks darker on the model than in the painting. The lighting matters as much as the camera.</p>
         <p>Both photos have to show the ring the same way up. In our first pair of poses the ring was flipped over between them, and winter came out scrambled until we turned the print over as well. Choosing poses one roll apart fixed it.</p>
         <p>Judged by eye, the wreaths line up across the creases to within about a millimeter.</p>
       </div>
-    </div>
+        </div>
 
     <div role="tabpanel" id="mapping-demo" aria-labelledby="mapping-demo-tab" hidden>
       <div class="split">
@@ -739,7 +734,48 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
   <div class="wrap">
     <div class="num">Failed experiments</div>
     <h2>What didn’t work</h2>
-    <p class="sub">An idea in the spirit of the pieces above that didn’t come out.</p>
+    <p class="sub">Two ideas in the spirit of the pieces above that didn’t come out. Both try to make a picture from layers of paper with light shining through them.</p>
+  </div>
+</section>
+
+<section class="piece" id="box">
+  <div class="wrap">
+    <div class="num">Failed experiment</div>
+    <h2>Schrödinger’s Box</h2>
+    <p class="sub">A box printed with noise that shows a dead cat or a live one, depending on how you squeeze it</p>
+    <div role="tablist" aria-label="Schrödinger’s Box">
+      <button role="tab" id="box-description-tab" aria-controls="box-description" aria-selected="true">Description</button>
+      <button role="tab" id="box-implementation-tab" aria-controls="box-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+      <button role="tab" id="box-problems-tab" aria-controls="box-problems" aria-selected="false" tabindex="-1">What went wrong</button>
+    </div>
+
+    <div role="tabpanel" id="box-description" aria-labelledby="box-description-tab">
+      <div class="col">
+        <p>While working on the crane, we wondered whether two layers of paper could combine into a picture when light shines through them. That became an origami box printed only on the inside, with what looks like static. Squeeze it flat one way and hold it to a light, and two of its walls line up into a dead cat. Squeeze it the other way, and the other two walls show a live one. You can’t do both at once, so the cat is dead or alive depending on how you look.</p>
+        <p>Each wall on its own is pure noise. It gives nothing away about either cat until it lies on top of its partner.</p>
+      </div>
+      <figure><img src="img/schrod_stack.png" alt="Four noise patterns, two of which stack into a dead cat and two into a live cat, each also shown softened" width="1257" height="634"><figcaption>Each pair of walls alone is noise. Stacked, they show the dead cat (top) or the live cat (bottom). The softened version is roughly what you’d see from arm’s length. Simulated.</figcaption></figure>
+    </div>
+
+    <div role="tabpanel" id="box-implementation" aria-labelledby="box-implementation-tab" hidden>
+      <div class="col">
+        <h4>Visual cryptography</h4>
+        <p>There’s no diffusion model here. The trick is visual cryptography (Naor and Shamir, 1994). Every pixel of the picture becomes a 2 × 2 block of printed cells, two clear and two black, in a random arrangement. One wall of a pair gets the same arrangement as its partner where the picture is bright, and the opposite where it’s dark. Light only passes where both layers are clear, so the picture glows on black, while each wall alone looks the same whatever the picture is.</p>
+        <h3>The box</h3>
+        <p>The model is a hinged square box whose side is about a quarter of the sheet’s. On a 200 mm sheet, the most that fits on A4, a wall is about 47 mm across. That leaves each wall 32 × 32 picture pixels, or 64 × 64 cells of 0.74 mm. At that size the walls barely have room for a slip: if two walls are off by a fraction of a cell, the picture loses contrast almost in proportion. The floor and lid carry ordinary pictures, because closing the lid leaves too big a gap between them.</p>
+        <p>Before folding anything, we printed test sheets with both cats at three cell sizes, from a forgiving 1.4 mm down to the box’s real 0.74 mm, to lay on top of each other against a light.</p>
+      </div>
+      <figure class="paper narrow"><img src="img/schrod_test_sheet.jpg" alt="An A4 test sheet with six noise squares: the dead cat and the live cat at three cell sizes, with alignment crosses" width="900" height="1272"><figcaption style="color:#555">One of the two test sheets. Lay it on its partner, line up the crosses and hold both to a light.</figcaption></figure>
+    </div>
+
+    <div role="tabpanel" id="box-problems" aria-labelledby="box-problems-tab" hidden>
+      <div class="col">
+        <h4>It never got past the test sheets</h4>
+        <p>We printed the test sheets and held them to a light, but ordinary printer paper is too opaque to show anything through two layers. The trick needs translucent paper, and we never folded the box.</p>
+        <p>We also planned a better version on Kasahara’s seamless cube, the one from the Holbein test: the floor and lid would make a dead cat seen from above, and the two pairs of walls a live cat and the radioactive source that decides its fate. The hard part is parallax. On a 50 mm cube each pair of walls sits about 50 mm apart, so moving your eye by a millimeter slides the layers against each other. That version was never built either.</p>
+        <p>The idea did come back once. The whale below ends with a strip of clear film that uses the same black-and-clear trick, and that one worked, faintly.</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -839,7 +875,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
         <p>Measure the paper and the printer first, and put those numbers into the simulator before generating anything. We only measured after the first print had failed. We did try one brighter design for the vellum afterwards. The whale came out about six times brighter in simulation, but the flat sheet had to be printed so pale that the sailboat washed out, and we never printed it.</p>
 
         <h3>What did work: black and clear</h3>
-        <p>After that we tried the <a href="https://github.com/rath-hy/folded-illusions/tree/main/schrodingers-box">Schrödinger’s box</a> idea from elsewhere in this project, which is visual cryptography (Naor and Shamir, 1994). There are no shades at all. Every cell is black or clear, and light only gets through where two layers are both clear.</p>
+        <p>After that we tried the <a href="#box">Schrödinger’s box</a> idea from above, which is visual cryptography (Naor and Shamir, 1994). There are no shades at all. Every cell is black or clear, and light only gets through where two layers are both clear.</p>
         <p>Ours is one strip of clear film that folds into a square tube, about 6 cm wide and 18 cm tall. Squash it flat one way against a light and you get a sailboat. Squash it the other way and you get a whale’s tail. Each wall of the tube is used in both pictures, and that only works out if both pictures are mirror-symmetric, which is why it’s a tail and not a whole whale. There’s no diffusion model in this one. The two pictures are small silhouettes drawn in code.</p>
       </div>
       <figure class="narrow"><img src="img/box_strip.jpg" alt="The printed strip of clear film lying flat on a lit screen: rows of short black bars that look like static" width="1000" height="693"><figcaption>The printed strip, unfolded, on a lit screen. Static.</figcaption></figure>
