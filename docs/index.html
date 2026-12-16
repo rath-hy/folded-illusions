@@ -178,7 +178,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
     <h1>Folded Illusions</h1>
     <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan</p>
     <p class="tagline">What if we apply diffusion models to origami?</p>
-    <p class="lede">Scroll down to see three of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before. After them come a method we built along the way, and three experiments that failed.</p>
+    <p class="lede">We invented three artistic methods and made a piece with each. We also built a “meta” method. But of course, we also had a few failed experiments.</p>
     <nav class="toc" aria-label="Contents">
       <div>
         <div class="h">Start here</div>
@@ -218,9 +218,9 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
   <div class="wrap">
     <div class="col">
       <p class="headsup">A heads-up: this isn’t AI slop. We wrote the descriptions ourselves and polished them with AI. The inspiration and implementation notes were drafted with AI from our code and notes.</p>
-      <h3 style="margin-top:0">If we may toot our own horn a little</h3>
-      <p>Of the groups that presented on Thursday, ours was the only project you could hold in your hands.</p>
-      <p>It asked for three kinds of skill at once: technical (if a little less of it, thanks to Claude), origami, and an eye for art. We invented our own methods, and every piece had to be curated: the right origami model, the right subject to paint, and achievable prompts. We had to buy origami paper and go to the print shop (spent more than $40 combined!). And since AI models turn out to be surprisingly bad at simulating origami, the finished pieces really are a collaboration between AI and human hands.</p>
+      <h3 style="margin-top:0">If we may toot our own horn a little…</h3>
+      <p>Of the groups that presented on Thursday, ours was the only project you could hold in your hands. It asked for three kinds of skill at once: technical (if a little less of it, thanks to Claude), origami, and an eye for art. We invented our own methods, and every piece had to be curated: the right origami model, the right subject to paint, and achievable prompts. We had to buy origami paper and go to the print shop (spent more than $40 combined!). And since AI models turn out to be surprisingly bad at simulating origami, the finished pieces really are a collaboration between AI and human hands.</p>
+      <p>Also, we got a little ambitious and did more work than we can communicate succinctly.</p>
       <h3 id="prior-work">Where this came from</h3>
       <p>We were inspired by <a href="https://dangeng.github.io/visual_anagrams/">Visual Anagrams</a> (Geng, Park and Owens, CVPR 2024) and <a href="https://diffusionillusions.com/">Diffusion Illusions</a> (Burgert et al.), which use diffusion models to paint pictures that change when you flip, rotate, rearrange or stack them. Our crane’s sampler builds directly on Visual Anagrams. But their tricks need every view to use all of the picture, just moved around. A fold hides most of the paper, turns pieces over and is never exact, so for every model we had to find out where the paper actually goes, then print and fold the result by hand.</p>
       <p>We couldn’t find anyone who has done this with origami. The closest we know of, <a href="https://arxiv.org/abs/2611.40159">FoldSketch</a> (Utintu et al.), came out as we were wrapping up: line drawings on see-through paper that change after one or two straight folds, not real models on opaque paper.</p>
@@ -326,6 +326,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
           <p>Obama was the first president to have a 3D portrait made, which made him a natural subject for a sculpture of paper. We didn’t build our 3D model ourselves, but its creator used the same reconstruction techniques we learned in class, rebuilding his head from 125 frames of video.</p>
           <p>The corners around him borrow from Kehinde Wiley’s official portrait: geometrized versions of its flowers, with red chrysanthemums for Chicago, white jasmine for Hawaii and Indonesia, and blue lilies for Kenya.</p>
           <p>Any tessellation could have served as the canvas. We chose a cube tessellation, and a particularly hard one to fold, so hard that we ended up on a Zoom call with its designer while he walked us through it.</p>
+          <figure class="narrow" style="max-width:300px"><img src="img/obama_folded.jpg" alt="The printed cube tessellation, folded by hand, sitting on a desk" width="900" height="1200"><figcaption>The real thing, folded.</figcaption></figure>
         </div>
       </div>
     </div>
@@ -418,7 +419,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
         <div>
           <p>Here the technique came first: a way to paint any image out of exactly the pixels of a starting image. Nothing is added and nothing is lost; the same material just takes a new form. Reincarnation is built into the method, which makes it a natural fit for religious art, and for Buddhist art above all.</p>
           <p>Play with the fortune teller and you step through the four sights, then the four noble truths. Between them runs the eightfold path, written in Khmer, Rath’s native language.</p>
-          <figure class="narrow" style="max-width:300px"><img src="img/ft_folded.jpg" alt="The folded fortune teller, open in a hand" width="540" height="959"><figcaption>Folded and open.</figcaption></figure>
+          <figure class="narrow" style="max-width:300px"><img src="img/ft_folded.jpg" alt="The printed fortune teller, folded and open in a hand, showing a skeleton and a sleeping figure beside Khmer words" width="900" height="1200"><figcaption>Folded and open.</figcaption></figure>
         </div>
       </div>
     </div>
