@@ -555,6 +555,7 @@ body.succinct [role=tabpanel]::before{display:none!important}
       <p>All eight paintings are made of exactly the same pixels: those of one painting of Manjushri, the bodhisattva of wisdom. Stable Diffusion 3.5 Medium paints partway, optimal transport moves its colors toward the source’s, it keeps painting, and a final one-to-one matching snaps every pixel to a source pixel, each used exactly once.</p>
       <p>Outside are the four sights that set the Buddha on his path: an old man, a sick man, a dead man and an ascetic. Inside are the four noble truths, and between them the eightfold path, in Khmer. Most of the work was prompting: the model can’t count, or draw a candle without a flame.</p>
     </div>
+    <figure class="narrow" style="max-width:420px"><img src="img/manjushri.jpg" alt="A thangka painting of Manjushri seated on a lotus, holding a flaming sword" width="900" height="900" loading="lazy"><figcaption>The source: Manjushri seated on a lotus. Every pixel of all eight paintings comes from this image. Image courtesy of the <a href="https://rubinmuseum.org/collection/f1997-40-6/">Rubin Museum of Himalayan Art</a>, F1997.40.6.</figcaption></figure>
   </div>
 </section>
 
@@ -695,7 +696,7 @@ body.succinct [role=tabpanel]::before{display:none!important}
           <li><b>The prompts.</b> Saturn’s thin rings broke apart across the crane’s small triangles. A red sun or a koi survives them.</li>
           <li><b>The method of drawing.</b> The sampler’s settings help, but a setting that hides one view better weakens another.</li>
         </ul>
-        <p>Change one and the others have to move. The crane worked because all five were chosen together: a model whose wings hide well, subjects bold enough to read at a wing’s size, and a sampler tuned to those wings. That’s why each of our pieces has its own method. A general tool can clean up the output, but it can’t make those choices for you.</p>
+        <p>Change one and the others have to move. The crane worked because all five were chosen together: a model whose wings hide well, subjects bold enough to read at a wing’s size, and a sampler tuned to those wings. That’s why each of our pieces has its own method. A general tool can clean up the output, but it can’t make those choices for you. More in <a href="#learned">What we learned</a>.</p>
       </div>
     </div>
 
@@ -851,7 +852,7 @@ body.succinct [role=tabpanel]::before{display:none!important}
     <div class="howto">
       <h4>What happened</h4>
       <p>The crane, extended into a story told across several stages of folding. A new sampler painted every stage at once and made every story cleaner, but cleaner wasn’t enough: of nine stories, only this one, a meadow becoming a caterpillar becoming a monarch, is one we’d want to fold. None was printed.</p>
-      <p>Why it failed: a good piece comes from choosing the model, its stages, the views, the prompts and the way of painting together. Change one and the others have to move, and no sampler makes up for a bad choice.</p>
+      <p>Why it failed: a good piece comes from choosing the model, its stages, the views, the prompts and the way of painting together, and no sampler makes up for a bad choice. More in <a href="#learned">What we learned</a>.</p>
     </div>
     <div class="row" style="--n:3">
       <figure><img src="img/st_monarch_flat.jpg" alt="Final Monarch flat sheet: green meadow with purple wildflowers and ferns" width="512" height="512" loading="lazy"><figcaption>Flat: a meadow</figcaption></figure>
@@ -1036,12 +1037,9 @@ body.succinct [role=tabpanel]::before{display:none!important}
     <div class="col">
       <div class="num">Takeaways</div>
       <h2>What we learned</h2>
-      <h3>You can’t hide a picture in a fold</h3>
-      <p>On ordinary paper, anything you can see on the folded model is also on the flat sheet. Our first crane tried to hide a fox and an owl in its wings. Folded by hand, the owl barely showed, and we realized that any wing picture that reads clearly is already sitting on the flat sheet. So we stopped hiding and aimed for ambiguity: shapes that belong to the flat painting until folding cuts them out of context and they become something else.</p>
-      <h3>There’s no general recipe</h3>
-      <p>Every piece that worked came from choosing five things together: the origami model, the folding stages, the parts and angles we look at, the prompts, and the way of painting. Each piece needed its own method. Most of our failed experiments got one of those choices wrong, and a smarter sampler couldn’t make up for it.</p>
-      <h3>Paper isn’t a screen</h3>
-      <p>Folds that don’t lie flat had to be measured from photos, because no computed map matched them. Prints come out darker than the screen, crease lines show, and translucent paper doesn’t behave like its simulation: the whale worked on screen and never on paper. Every piece we kept was judged by folding it.</p>
+      <p>AI is still pretty bad at origami. The cube tessellation behind <a href="#obama">Cubist Obama</a> is a good example. When we got stuck folding it, we gave Fable and Gemini Neon its folding instructions and crease pattern, and neither could work out how it folds. (Rath had to hop on a Zoom call with the model’s designer.)</p>
+      <p>Working on <a href="#stories">Folded Stories</a>, we also realized that a good piece comes from carefully choosing the model, its stages, the views, the prompts and the way of painting, all together. The problem resists a general solution like the one we tried to build.</p>
+      <p>Overall, we’re proud that our project is uniquely un-AI-able.</p>
     </div>
   </div>
 </section>
