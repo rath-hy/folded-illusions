@@ -272,7 +272,11 @@ body.succinct [role=tabpanel]::before{display:none!important}
             <figure><img src="img/crane_sun.png" alt="The folded crane from one side: a red sun on the wing" width="800" height="608"><figcaption>Folded, one side: the rising sun.</figcaption></figure>
             <figure><img src="img/crane_koi.png" alt="The folded crane from the other side: a koi on the wing" width="800" height="608"><figcaption>Folded, other side: a koi.</figcaption></figure>
           </div>
-          <p class="small muted">The folded views are simulated from the fold map.</p>
+          <p class="small muted">Above: simulated from the fold map. Below: the real print, folded by hand.</p>
+          <div class="row keep">
+            <figure><img src="img/crane_sun_real.jpg" alt="The printed crane held in a hand: a big red sun on the wing" width="900" height="1200"><figcaption>The rising sun, on paper.</figcaption></figure>
+            <figure><img src="img/crane_koi_real.jpg" alt="The printed crane held in a hand, other side: an orange and black koi on the wing" width="900" height="1200"><figcaption>The koi, on paper.</figcaption></figure>
+          </div>
         </div>
       </div>
     </div>
@@ -605,9 +609,10 @@ body.succinct [role=tabpanel]::before{display:none!important}
         <h3>2. A calibration board: the Holbein cube</h3>
         <p>The board’s first real test was an anamorphosis, a picture that only looks right from one spot. We folded the board into Kunihiko Kasahara’s seamless cube and photographed one corner. The three faces in view turned out to be three 50 mm squares meeting at the center of the sheet. Fitting each face to its markers told us exactly where it sat in the photo, so we could print Holbein’s self-portrait skewed into an L. Folded, and seen with one eye from about 18 cm, it straightens out into the portrait. By eye it looked right; we never measured the error.</p>
       </div>
-      <div class="row" style="--n:2">
+      <div class="row" style="--n:3">
         <figure><img src="img/map_cube_board.jpg" alt="The black-and-white ChArUco board folded into a small cube, photographed from one corner" width="900" height="866"><figcaption>The ChArUco board folded into Kasahara’s cube. Each marker’s number says which patch of the sheet it is.</figcaption></figure>
         <figure><img src="img/map_cube_print.jpg" alt="The print: a portrait skewed into an L shape in the middle of a white square sheet" width="900" height="900"><figcaption>The print: Holbein’s self-portrait skewed across the three faces that meet at the cube’s corner.</figcaption></figure>
+        <figure><img src="img/map_cube_folded.jpg" alt="The printed cube in a hand: Holbein’s face reads correctly across the three faces of one corner" width="900" height="1200"><figcaption>Folded: from the right corner, the three faces make one face.</figcaption></figure>
       </div>
 
       <div class="col">
@@ -639,6 +644,7 @@ body.succinct [role=tabpanel]::before{display:none!important}
     <div role="tabpanel" id="mapping-demo" aria-labelledby="mapping-demo-tab" hidden>
       <div class="split">
         <figure><img src="img/kc_cycle.gif" alt="The kaleidocycle being rolled by hand, turning from the winter wreath to the spring wreath and back" width="251" height="321" style="max-width:360px"><figcaption>Rolled by hand from winter to spring, then back to winter.</figcaption></figure>
+    </div>
         <div>
           <p>To test the method on a model that doesn’t fold flat, we used a kaleidocycle: a ring of six tetrahedra that rolls through itself, bringing a new set of faces to the front each time. Each of its two poses shows 12 of its 24 triangles, never the same ones, so each pose can carry a picture of its own.</p>
           <p>We put a winter wreath on one pose and a spring wreath on the other, because a wreath is a ring like the model. The subject isn’t the point. The wreaths are there to show that the measured map puts a picture where it should: judged by eye, they line up across the creases to within about a millimeter.</p>
@@ -657,7 +663,9 @@ body.succinct [role=tabpanel]::before{display:none!important}
       <p>Every piece on this page rests on the same kind of map: where each point of the flat sheet ends up once folded, and whether it shows. We found it a different way each time. We computed it for the crane, read it off folded label sheets for Obama and the fortune teller, and tried a folded calibration board, testing it with a Holbein self-portrait that only looks right from one corner of a cube.</p>
       <p>The general method puts a grid of machine-readable markers on every face. Fold the sheet, take a photo from where the viewer will stand, and the software works out which part of the paper shows where. It works for models that don’t fold flat: we used it to put a winter wreath on one pose of a kaleidocycle and a spring wreath on the other, and judged by eye they line up across the creases to within about a millimeter.</p>
     </div>
-    <figure class="narrow" style="max-width:300px"><img src="img/kc_cycle.gif" alt="The kaleidocycle being rolled by hand, turning from the winter wreath to the spring wreath and back" width="251" height="321" loading="lazy"><figcaption>The real kaleidocycle, rolled from winter to spring and back.</figcaption></figure>
+    <div class="row" style="--n:2;max-width:640px">
+      <figure><img src="img/map_cube_folded.jpg" alt="The printed cube in a hand: Holbein’s face reads correctly across the three faces of one corner" width="900" height="1200" loading="lazy"><figcaption>The Holbein cube, folded.</figcaption></figure>
+    <figure><img src="img/kc_cycle.gif" alt="The kaleidocycle being rolled by hand, turning from the winter wreath to the spring wreath and back" width="251" height="321" loading="lazy"><figcaption>The real kaleidocycle, rolled from winter to spring and back.</figcaption></figure>
   </div>
 </section>
 
