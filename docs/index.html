@@ -197,7 +197,7 @@ body.succinct [role=tabpanel]::before{display:none!important}
   <div class="wrap">
     <div class="kicker">CS180 final project · Fall 2026</div>
     <h1>Folded Illusions</h1>
-    <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan</p>
+    <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan <span>·</span> <a href="https://github.com/rath-hy/folded-illusions">Code on GitHub</a></p>
     <p class="tagline">What if we apply diffusion models to origami?</p>
     <p class="lede">We invented three new ways to make art from folded paper, and made a piece with each. Along the way, we built a “meta” method for working out where the paper goes. And of course, not everything worked, so our failed experiments are here too.</p>
     <nav class="toc" aria-label="Contents">
@@ -241,8 +241,8 @@ body.succinct [role=tabpanel]::before{display:none!important}
       <p class="headsup">A heads-up: this isn’t AI slop. We wrote the descriptions ourselves and polished them with AI. The inspiration and implementation notes were drafted with AI from our code and notes.</p>
       <h3 style="margin-top:0">If we may toot our own horn a little…</h3>
       <p>We set out to make art — and even better, art you could hold in your hands. That took three kinds of skill at once: technical (if a little less of it, thanks to Claude), origami, and an eye for art. We invented our own methods, and every piece had to be curated: the right origami model, the right subject to paint, and achievable prompts. We had to buy origami paper and go to the print shop (spent more than $40 combined!). And since AI models turn out to be surprisingly bad at simulating origami, the finished pieces really are a collaboration between AI and human hands.</p>
-      <p>Also, we got a little ambitious and did more work than we can communicate succinctly.</p>
-      <p class="modeline"><button type="button" class="modebtn" aria-pressed="false" data-mode-toggle><span class="sw" aria-hidden="true"></span><span>Short version</span></button> <span class="muted small">Every piece and experiment, in a few minutes. Turn it off for the whole thing.</span></p>
+      <p>Also, we got a little ambitious and did more work than we can communicate succinctly. Below you can toggle between a concise summary and the full write-up.</p>
+      <p class="modeline"><button type="button" class="modebtn" aria-pressed="false" data-mode-toggle><span class="sw" aria-hidden="true"></span><span>Short version</span></button></p>
       <h3 id="prior-work">Prior work?</h3>
       <p>We were inspired by <a href="https://dangeng.github.io/visual_anagrams/">Visual Anagrams</a> (Geng, Park and Owens, CVPR 2024) and <a href="https://diffusionillusions.com/">Diffusion Illusions</a> (Burgert et al.), which use diffusion models to paint pictures that change when you flip, rotate, rearrange or stack them. Our crane’s sampler builds directly on Visual Anagrams. But their tricks need every view to use all of the picture, just moved around. A fold hides most of the paper, turns pieces over and is never exact, so for every model we had to find out where the paper actually goes, then print and fold the result by hand.</p>
       <p>We couldn’t find anyone who has done this with origami. The closest we know of, <a href="https://arxiv.org/abs/2611.40159">FoldSketch</a> (Utintu et al.), came out as we were wrapping up: line drawings on see-through paper that change after one or two straight folds, not real models on opaque paper.</p>
